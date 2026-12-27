@@ -15,7 +15,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -47,17 +46,14 @@ import com.tomasrepcik.voidlauncher.home.SearchOverlayState
 internal fun SearchOverlayResults(
     state: SearchOverlayState,
     actions: SearchOverlayActions,
+    compact: Boolean,
 ) {
-    HorizontalDivider(
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-    )
-
     when {
         state.suggestions.isNotEmpty() -> state.suggestions.forEach { app ->
             key(app.key) {
                 SearchSuggestionRow(
                     app = app,
+                    compact = compact,
                     isOnHome = app.key in state.homeAppKeys,
                     onClick = { actions.onSuggestionClicked(app) },
                     menuActions = InstalledAppMenuActions(
@@ -87,6 +83,7 @@ internal fun SearchOverlayResults(
 private fun SearchSuggestionRow(
     app: InstalledApp,
     isOnHome: Boolean,
+    compact: Boolean,
     onClick: () -> Unit,
     menuActions: InstalledAppMenuActions,
 ) {
@@ -101,7 +98,7 @@ private fun SearchSuggestionRow(
                     onClick = onClick,
                     onLongClick = { showMenu = true },
                 )
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .padding(horizontal = 16.dp, vertical = if (compact) 6.dp else 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -155,26 +152,41 @@ internal fun HomeAppActionButtons(
                         contentDescription = stringResource(R.string.more_options),
                     )
                 }
-                DropdownMenu(
-                    expanded = state.showMenu,
-                    onDismissRequest = { actions.onToggleMenu(false) },
-                ) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.rename)) },
-                        onClick = {
-                            actions.onToggleMenu(false)
-                            actions.onRename()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.uninstall)) },
-                        onClick = {
-                            actions.onToggleMenu(false)
-                            actions.onUninstall()
-                        },
-                    )
-                }
+                HomeAppMenu(state.showMenu, actions)
             }
         }
+    }
+}
+
+@Composable
+internal fun HomeAppMenu(
+    expanded: Boolean,
+    actions: HomeAppRowActions,
+    showRemove: Boolean = false,
+) {
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = { actions.onToggleMenu(false) },
+    ) {
+        if (showRemove) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.remove_from_home)) },
+                onClick = actions.onRemove,
+            )
+        }
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.rename)) },
+            onClick = {
+                actions.onToggleMenu(false)
+                actions.onRename()
+            },
+        )
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.uninstall)) },
+            onClick = {
+                actions.onToggleMenu(false)
+                actions.onUninstall()
+            },
+        )
     }
 }

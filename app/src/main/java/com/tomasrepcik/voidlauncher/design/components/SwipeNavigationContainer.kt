@@ -30,6 +30,7 @@ data class SwipeNavigationActions(
     val onOpen: (() -> Unit)? = null,
     val onClose: (() -> Unit)? = null,
     val onBottomSwipeUp: (() -> Unit)? = null,
+    val canNavigate: () -> Boolean = { true },
 ) {
     val isEmpty: Boolean
         get() = onOpen == null && onClose == null && onBottomSwipeUp == null
@@ -93,7 +94,7 @@ private suspend fun AwaitPointerEventScope.detectNavigationGesture(
         gesture = change?.let(tracker::update)
     } while (change?.pressed == true && gesture == null)
 
-    if (gesture != null && change != null) {
+    if (gesture != null && change != null && actions.canNavigate()) {
         change.consume()
         actions.invoke(gesture, layoutDirection)
     }

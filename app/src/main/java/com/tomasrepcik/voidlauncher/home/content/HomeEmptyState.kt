@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.Schedule
@@ -29,6 +31,7 @@ import com.tomasrepcik.voidlauncher.R
 @Composable
 internal fun BoxScope.HomeEmptyState(
     isScheduleActive: Boolean,
+    landscape: Boolean,
     onOpenDrawer: () -> Unit,
     onOpenSchedules: () -> Unit,
 ) {
@@ -36,13 +39,18 @@ internal fun BoxScope.HomeEmptyState(
         modifier = Modifier
             .align(Alignment.Center)
             .fillMaxWidth()
-            .padding(top = 88.dp, bottom = 80.dp)
-            .padding(horizontal = 24.dp, vertical = 28.dp)
+            .then(
+                if (landscape) {
+                    Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)
+                } else {
+                    Modifier.padding(top = 88.dp, bottom = 80.dp).padding(horizontal = 24.dp, vertical = 28.dp)
+                }
+            )
             .testTag("home_empty_state"),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        EmptyStateIcon()
+        if (!landscape) EmptyStateIcon()
         EmptyStateMessage(isScheduleActive)
         EmptyStateActions(onOpenDrawer, onOpenSchedules)
     }
