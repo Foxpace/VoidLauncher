@@ -37,7 +37,7 @@ Most launchers treat every installed app as equally urgent. VoidLauncher does no
 
 Home is a short list that you control. The full drawer stays one swipe away, and schedules can change the Home list by weekday and time. They decide what is prominent, never what remains accessible.
 
-The launcher asks for no internet permission, account, or cloud service.
+The launcher asks for no internet permission, account, or cloud service. See the [VoidLauncher privacy policy](https://tomasrepcik.dev/voidlauncher/privacy-policy).
 
 ## What it does
 
@@ -76,9 +76,3 @@ You need JDK 17 and an Android SDK with API 37. VoidLauncher supports Android 10
 ```
 
 Android will offer VoidLauncher the next time you press Home.
-
-## Distribution
-
-A push to `master` [publishes a signed APK and bundle](.github/workflows/release.yml) on GitHub. Fastlane uploads the bundle as an internal testing draft and updates the Google Play listing.
-
-See the [submission pack](store/google_play/README.md) for signing secrets, local checks and the [privacy policy](https://tomasrepcik.dev/voidlauncher/privacy-policy).
