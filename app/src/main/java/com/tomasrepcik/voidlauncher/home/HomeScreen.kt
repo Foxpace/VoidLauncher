@@ -493,27 +493,14 @@ private fun HomeApp(
                 }
             }
         }
-        .padding(8.dp)
         .testTag("home_app_${app.label}")
     Box(modifier = modifier) {
         if (landscape) {
-            Column(
-                modifier = item,
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                AppIcon(app, Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)))
-                Text(
-                    text = app.label,
-                    style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            LandscapeAppIcon(app, item)
             HomeAppMenu(state.showMenu, actions, showRemove = true)
         } else {
             Row(
-                modifier = item,
+                modifier = item.padding(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
@@ -526,6 +513,27 @@ private fun HomeApp(
                 )
                 HomeAppActionButtons(app.label, state, actions)
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LandscapeAppIcon(app: InstalledApp, modifier: Modifier) {
+    val compact = WindowInsets.isImeVisible
+    Column(
+        modifier = modifier.padding(if (compact) 4.dp else 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        AppIcon(app, Modifier.size(if (compact) 40.dp else 48.dp).clip(RoundedCornerShape(12.dp)))
+        if (!compact) {
+            Text(
+                text = app.label,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

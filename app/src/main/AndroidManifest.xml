@@ -41,6 +41,7 @@
             android:name=".launcher.MainActivity"
             android:exported="true"
             android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize"
             android:enableOnBackInvokedCallback="true"
             android:theme="@style/Theme.VoidLauncher.Splash"
             tools:targetApi="tiramisu">
