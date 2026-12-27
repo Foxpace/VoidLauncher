@@ -11,5 +11,6 @@ sealed interface CustomizationAction {
     data object Back : CustomizationAction
     data class EditShortcut(val slot: ShortcutSlot) : CustomizationAction
     data object OpenSchedules : CustomizationAction
+    data object OpenPrivacyPolicy : CustomizationAction
     data object ShowNavigationTutorial : CustomizationAction
 }

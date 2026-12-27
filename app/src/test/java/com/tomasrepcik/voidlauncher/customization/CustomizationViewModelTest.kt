@@ -61,12 +61,13 @@ class CustomizationViewModelTest {
             val repository = launcherRepository()
             advanceUntilIdle()
             val subject = CustomizationViewModel(repository.shortcutRepository())
-            val navigation = async { subject.navigation.take(4).toList() }
+            val navigation = async { subject.navigation.take(5).toList() }
 
             // WHEN
             subject.onAction(CustomizationAction.Back)
             subject.onAction(CustomizationAction.EditShortcut(ShortcutSlot.LEFT))
             subject.onAction(CustomizationAction.OpenSchedules)
+            subject.onAction(CustomizationAction.OpenPrivacyPolicy)
             subject.onAction(CustomizationAction.ShowNavigationTutorial)
             advanceUntilIdle()
 
@@ -75,6 +76,7 @@ class CustomizationViewModelTest {
                 CustomizationNavigationEvent.Back,
                 CustomizationNavigationEvent.EditShortcut(ShortcutSlot.LEFT),
                 CustomizationNavigationEvent.OpenSchedules,
+                CustomizationNavigationEvent.OpenPrivacyPolicy,
                 CustomizationNavigationEvent.ShowNavigationTutorial,
             ).inOrder()
         }

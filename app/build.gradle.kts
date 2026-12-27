@@ -33,8 +33,8 @@ android {
         applicationId = "com.tomasrepcik.voidlauncher"
         minSdk = 29
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = providers.gradleProperty("voidLauncherVersionCode").orNull?.toInt() ?: 1
+        versionName = providers.gradleProperty("voidLauncherVersionName").getOrElse("1.0")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         testInstrumentationRunnerArguments["clearPackageData"] = "true"

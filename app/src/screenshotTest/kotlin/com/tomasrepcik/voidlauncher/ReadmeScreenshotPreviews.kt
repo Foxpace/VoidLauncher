@@ -218,6 +218,7 @@ fun ReadmeCustomize() {
                 onBack = {},
                 onEditShortcut = {},
                 onOpenSchedules = {},
+                onOpenPrivacyPolicy = {},
                 onShowNavigationTutorial = {},
             ),
         )

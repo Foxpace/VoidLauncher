@@ -1,0 +1,137 @@
+name: Release VoidLauncher
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: voidlauncher-release
+  # GitHub supports queued runs, but Android Studio’s bundled schema predates them.
+  # noinspection YAMLSchemaValidation
+  queue: max
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/master' && !github.event.deleted
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set the release version
+        id: release
+        shell: bash
+        run: |
+          commit_hour=$(TZ=UTC git show -s --format=%cd --date=format-local:%Y.%m.%d.%-H HEAD)
+          version="$commit_hour.$GITHUB_RUN_NUMBER"
+          if git show-ref --verify --quiet "refs/tags/v$version"; then
+            echo "Release v$version already exists."
+            exit 0
+          fi
+
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "apk=VoidLauncher-$version.apk" >> "$GITHUB_OUTPUT"
+          echo "aab=VoidLauncher-$version.aab" >> "$GITHUB_OUTPUT"
+
+      - uses: ./.github/actions/setup-android
+        if: steps.release.outputs.version
+
+      - name: Build release APK and Android App Bundle
+        if: steps.release.outputs.version
+        run: |
+          ./gradlew --no-daemon :app:assembleRelease :app:bundleRelease \
+            -PvoidLauncherVersionName=${{ steps.release.outputs.version }} \
+            -PvoidLauncherVersionCode="$GITHUB_RUN_NUMBER"
+          python3 store/google_play/audit.py
+
+      - name: Sign and verify APK and Android App Bundle
+        if: steps.release.outputs.version
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          APK: ${{ steps.release.outputs.apk }}
+          AAB: ${{ steps.release.outputs.aab }}
+        run: |
+          set -u
+          : "${KEYSTORE_BASE64:?Missing KEYSTORE_BASE64}" "${KEYSTORE_PASSWORD:?Missing KEYSTORE_PASSWORD}"
+          : "${KEY_ALIAS:?Missing KEY_ALIAS}" "${KEY_PASSWORD:?Missing KEY_PASSWORD}"
+
+          keystore=$(mktemp "$RUNNER_TEMP/voidlauncher.XXXXXXXX")
+          trap 'rm -f "$keystore"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          apksigner sign --ks "$keystore" --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD \
+            --out "$APK" app/build/outputs/apk/release/app-release-unsigned.apk
+          apksigner verify "$APK"
+
+          jarsigner -keystore "$keystore" -storepass:env KEYSTORE_PASSWORD \
+            -keypass:env KEY_PASSWORD -signedjar "$AAB" \
+            app/build/outputs/bundle/release/app-release.aab "$KEY_ALIAS"
+          jarsigner -verify -strict -keystore "$keystore" -storepass:env KEYSTORE_PASSWORD \
+            "$AAB" "$KEY_ALIAS"
+
+      - name: Store signed APK and Android App Bundle
+        if: steps.release.outputs.version
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: VoidLauncher-${{ steps.release.outputs.version }}
+          path: |
+            ${{ steps.release.outputs.apk }}
+            ${{ steps.release.outputs.aab }}
+          if-no-files-found: error
+          overwrite: true
+          compression-level: 0
+
+      - name: Publish GitHub release
+        if: steps.release.outputs.version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.release.outputs.version }}
+          APK: ${{ steps.release.outputs.apk }}
+          AAB: ${{ steps.release.outputs.aab }}
+        run: |
+          gh release create "v$VERSION" "$APK" "$AAB" --target "$GITHUB_SHA" \
+            --title "VoidLauncher $VERSION (build $GITHUB_RUN_NUMBER)" --generate-notes
+
+  deploy:
+    needs: release
+    if: github.event_name == 'push' && needs.release.outputs.version
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Download the signed Android App Bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.release.outputs.version }}
+        run: gh release download "v$VERSION" --pattern "VoidLauncher-$VERSION.aab" --output "$RUNNER_TEMP/VoidLauncher.aab"
+
+      - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1
+        with:
+          ruby-version: '4.0'
+          bundler: '4.0.20'
+          bundler-cache: true
+
+      - name: Prepare and validate the store listings
+        run: python3 store/google_play/metadata.py
+
+      - name: Upload the internal draft and store listings
+        env:
+          GOOGLE_PLAY_SERVICE_ACCOUNT_BASE64: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_BASE64 }}
+          AAB_PATH: ${{ runner.temp }}/VoidLauncher.aab
+        run: bundle exec fastlane android internal

@@ -58,7 +58,10 @@ internal fun ColumnScope.CustomizationSettings(
             HelpSettings(onShowNavigationTutorial = actions.onShowNavigationTutorial)
         }
         item {
-            AboutSettings(onOpenLicenses = onOpenLicenses)
+            AboutSettings(
+                onOpenLicenses = onOpenLicenses,
+                onOpenPrivacyPolicy = actions.onOpenPrivacyPolicy,
+            )
         }
     }
 }
