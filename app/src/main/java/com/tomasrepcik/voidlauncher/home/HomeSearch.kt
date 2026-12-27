@@ -45,16 +45,16 @@ internal fun LandscapeSearchBar(
     Row(
         modifier = Modifier.fillMaxWidth().testTag("home_shortcuts"),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (state.query.isBlank()) {
             HomeShortcut(state.shortcuts, ShortcutSlot.LEFT, actions.onShortcutClicked)
         }
-        HomeSearchField(state, actions, searchFocusRequester, Modifier.weight(1f))
+        HomeSearchField(state, actions, searchFocusRequester, Modifier.weight(1f), compact = true)
         if (state.query.isBlank()) {
             HomeShortcut(state.shortcuts, ShortcutSlot.RIGHT, actions.onShortcutClicked)
         } else {
-            SearchActionButtons(actions.onSearch, onChooseAssistant, "home")
+            SearchActionButtons(actions.onSearch, onChooseAssistant, "home", compact = true)
         }
     }
 }
@@ -117,6 +117,7 @@ private fun HomeSearchField(
     actions: HomeActions,
     searchFocusRequester: FocusRequester,
     modifier: Modifier,
+    compact: Boolean = false,
 ) {
     LauncherSearchField(
         value = state.query,
@@ -124,6 +125,7 @@ private fun HomeSearchField(
         modifier = modifier,
         placeholderText = stringResource(R.string.search_apps_or_web),
         options = LauncherSearchOptions(
+            compact = compact,
             focusRequester = searchFocusRequester,
             testTag = "home_search_field",
             onSubmit = { actions.onSearch(SearchTarget.BestMatch) },

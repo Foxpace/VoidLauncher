@@ -70,10 +70,11 @@ internal fun SearchActionButtons(
     onSearch: (SearchTarget) -> Unit,
     onChooseAssistant: () -> Unit,
     testTagPrefix: String,
+    compact: Boolean = false,
 ) {
     Row(
-        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = if (compact) Modifier else Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 10.dp),
     ) {
         SearchActionButton(
             onClick = { onSearch(SearchTarget.PlayStore) },

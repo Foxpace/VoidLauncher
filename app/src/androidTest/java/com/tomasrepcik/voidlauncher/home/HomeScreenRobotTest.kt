@@ -184,6 +184,29 @@ class LandscapeHomeTest {
     val composeRule = createComposeRule()
 
     @Test
+    fun givenFiveSearchMatches_whenTappingTheLastIcon_thenAllFitInOneRowAndTheAppOpens() {
+        // GIVEN
+        val robot = HomeRobot(composeRule)
+        val labels = listOf("Mail", "Maps", "Meet", "Messages", "Music")
+        robot.launch(
+            landscape = true,
+            suggestedApps = labels.map { installedApp(it) },
+            initialQuery = "m",
+        )
+        val matches = labels.map { composeRule.onNodeWithTag("home_search_suggestion_$it") }
+        val bounds = matches.map { it.assertIsDisplayed().fetchSemanticsNode().boundsInRoot }
+        val field = composeRule.onNodeWithTag("home_search_field").fetchSemanticsNode().boundsInRoot
+
+        // WHEN
+        matches.last().performClick()
+
+        // THEN
+        assertTrue(bounds.all { it.top == bounds.first().top && it.bottom <= field.top })
+        assertTrue(bounds.zipWithNext().all { (left, right) -> left.right <= right.left })
+        assertEquals("Music", robot.openedAppLabel)
+    }
+
+    @Test
     fun givenLandscapeHome_whenSwipingUpFromSearch_thenGridStaysAboveFocusedField() {
         // GIVEN
         val robot = HomeRobot(composeRule)
@@ -267,11 +290,12 @@ private class HomeRobot(
         suggestedApps: List<InstalledApp> = emptyList(),
         isScheduleActive: Boolean = false,
         landscape: Boolean = false,
+        initialQuery: String = "",
     ) {
         composeRule.setContent {
             Box(if (landscape) Modifier.height(300.dp) else Modifier) {
                 VoidLauncherTheme {
-                    var query by remember { mutableStateOf("") }
+                    var query by remember { mutableStateOf(initialQuery) }
                     HomeScreen(
                         state = HomeUiState(
                             query = query,
