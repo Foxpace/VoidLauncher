@@ -52,7 +52,7 @@ sealed interface RepositoryWriteResult {
 
 class LauncherRepository internal constructor(
     internal val storage: LauncherStorage,
-    installedAppUpdates: Flow<List<InstalledApp>>,
+    private val installedAppUpdates: Flow<List<InstalledApp>>,
     private val findInstalledApp: suspend (AppKey) -> InstalledApp?,
     private val scope: CoroutineScope,
 ) {
@@ -64,6 +64,10 @@ class LauncherRepository internal constructor(
     val state: StateFlow<LauncherRepositoryState> = mutableState
 
     init {
+        retryInitialization()
+    }
+
+    private fun observeInstalledApps() {
         installedAppUpdates
             .distinctUntilChanged()
             .catch { cause ->
@@ -77,21 +81,18 @@ class LauncherRepository internal constructor(
             }
             .onEach { apps ->
                 installedApps.value = apps
-                if (initialized) {
-                    try {
-                        storage.replaceInstalledApps(apps)
-                    } catch (cause: StorageAccessException) {
-                        mutableState.value = LauncherRepositoryState.InitializationError(
-                            cause.toAppError(
-                                kind = AppErrorKind.STORAGE_WRITE_FAILED,
-                                operation = AppOperation.LOAD_INSTALLED_APPS,
-                            ),
-                        )
-                    }
+                try {
+                    storage.replaceInstalledApps(apps)
+                } catch (cause: StorageAccessException) {
+                    mutableState.value = LauncherRepositoryState.InitializationError(
+                        cause.toAppError(
+                            kind = AppErrorKind.STORAGE_WRITE_FAILED,
+                            operation = AppOperation.LOAD_INSTALLED_APPS,
+                        ),
+                    )
                 }
             }
             .launchIn(scope)
-        retryInitialization()
     }
 
     fun retryInitialization() {
@@ -120,6 +121,7 @@ class LauncherRepository internal constructor(
         installedApps.value = initialSnapshot.installedApps
         initialized = true
         observeStorage()
+        observeInstalledApps()
     }
 
     private fun observeStorage() {
