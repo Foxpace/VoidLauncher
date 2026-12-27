@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ElevatedCard
@@ -19,12 +20,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.tomasrepcik.voidlauncher.R
-import com.tomasrepcik.voidlauncher.launcher.InstalledApp
+import com.tomasrepcik.voidlauncher.appcatalog.content.AppPicker
+import com.tomasrepcik.voidlauncher.appcatalog.content.AppPickerLayout
+import com.tomasrepcik.voidlauncher.appcatalog.content.PickerAppLabel
 import com.tomasrepcik.voidlauncher.design.components.AppIcon
 import com.tomasrepcik.voidlauncher.design.components.LauncherSearchField
 import com.tomasrepcik.voidlauncher.design.components.LauncherSearchOptions
+import com.tomasrepcik.voidlauncher.launcher.InstalledApp
 import com.tomasrepcik.voidlauncher.schedule.ScheduleHeader
 import com.tomasrepcik.voidlauncher.schedule.ScheduleScaffold
 import com.tomasrepcik.voidlauncher.schedule.editor.ScheduleEditorAction
@@ -32,6 +37,51 @@ import com.tomasrepcik.voidlauncher.schedule.editor.ScheduleEditorUiState
 
 @Composable
 internal fun ScheduleAppPickerScreen(
+    state: ScheduleEditorUiState,
+    onBack: () -> Unit,
+    onAction: (ScheduleEditorAction) -> Unit,
+) {
+    AppPickerLayout(
+        picker = AppPicker(
+            apps = state.installedApps,
+            query = state.appQuery,
+            isLoading = state.isLoading,
+            rootTag = "schedule_app_picker_root",
+            searchTag = "schedule_app_search",
+            onQueryChange = { onAction(ScheduleEditorAction.ChangeAppQuery(it)) },
+            onBack = onBack,
+        ),
+        header = {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(stringResource(R.string.choose_schedule_apps), style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.schedule_apps_selected, state.selectedAppKeys.size))
+            }
+        },
+        appContent = { app ->
+            val selected = app.key in state.selectedAppKeys
+            PickerAppLabel(
+                app = app,
+                modifier = Modifier
+                    .testTag("schedule_app_${app.key.packageName}_${app.key.activityName}")
+                    .toggleable(value = selected, role = Role.Checkbox) {
+                        onAction(ScheduleEditorAction.ToggleApp(app.key))
+                    },
+            ) {
+                Checkbox(checked = selected, onCheckedChange = null)
+            }
+        },
+        trailingAction = {
+            Button(onClick = onBack, modifier = Modifier.testTag("schedule_app_picker_done")) {
+                Text(stringResource(R.string.done))
+            }
+        },
+    ) {
+        PortraitScheduleAppPicker(state, onBack, onAction)
+    }
+}
+
+@Composable
+private fun PortraitScheduleAppPicker(
     state: ScheduleEditorUiState,
     onBack: () -> Unit,
     onAction: (ScheduleEditorAction) -> Unit,

@@ -1,21 +1,63 @@
 package com.tomasrepcik.voidlauncher.shortcuts.picker
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.tomasrepcik.voidlauncher.R
-import com.tomasrepcik.voidlauncher.launcher.ShortcutSlot
-import com.tomasrepcik.voidlauncher.design.components.SwipeNavigationActions
-import com.tomasrepcik.voidlauncher.design.components.SwipeNavigationContainer
+import com.tomasrepcik.voidlauncher.appcatalog.content.AppPicker
+import com.tomasrepcik.voidlauncher.appcatalog.content.AppPickerLayout
+import com.tomasrepcik.voidlauncher.appcatalog.content.PickerAppLabel
 import com.tomasrepcik.voidlauncher.customization.settings.CustomizationHeader
 import com.tomasrepcik.voidlauncher.customization.settings.displayName
+import com.tomasrepcik.voidlauncher.design.components.SwipeNavigationActions
+import com.tomasrepcik.voidlauncher.design.components.SwipeNavigationContainer
+import com.tomasrepcik.voidlauncher.launcher.ShortcutSlot
 
 @Composable
 fun ShortcutPickerScreen(
     slot: ShortcutSlot,
+    state: ShortcutPickerUiState,
+    actions: ShortcutPickerActions,
+) {
+    val title = stringResource(R.string.pick_shortcut_title, slot.displayName())
+    AppPickerLayout(
+        picker = AppPicker(
+            apps = state.apps,
+            query = state.query,
+            isLoading = state.isSaving || (state.isLoading && state.apps.isEmpty()),
+            rootTag = "shortcut_picker_root",
+            searchTag = "shortcut_app_search",
+            onQueryChange = actions.onQueryChange,
+            onBack = actions.onBack,
+        ),
+        header = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                SystemShortcutButtons(actions.onContactsSelected, actions.onCameraSelected, !state.isSaving)
+            }
+        },
+        appContent = { app ->
+            PickerAppLabel(
+                app = app,
+                modifier = Modifier.clickable(enabled = !state.isSaving) { actions.onAppSelected(app) },
+            )
+        },
+    ) {
+        PortraitShortcutPicker(title, state, actions)
+    }
+}
+
+@Composable
+private fun PortraitShortcutPicker(
+    title: String,
     state: ShortcutPickerUiState,
     actions: ShortcutPickerActions,
 ) {
@@ -26,7 +68,7 @@ fun ShortcutPickerScreen(
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
                 CustomizationHeader(
-                    title = stringResource(R.string.pick_shortcut_title, slot.displayName()),
+                    title = title,
                     onBack = actions.onBack,
                 )
                 ShortcutPickerContent(

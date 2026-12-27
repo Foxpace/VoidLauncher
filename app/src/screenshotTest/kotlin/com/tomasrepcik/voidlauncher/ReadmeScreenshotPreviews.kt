@@ -38,6 +38,9 @@ import com.tomasrepcik.voidlauncher.appearance.HomeAppearanceState
 import com.tomasrepcik.voidlauncher.schedule.editor.ScheduleEditorScreen
 import com.tomasrepcik.voidlauncher.schedule.editor.ScheduleEditorUiState
 import com.tomasrepcik.voidlauncher.design.theme.VoidLauncherTheme
+import com.tomasrepcik.voidlauncher.shortcuts.picker.ShortcutPickerActions
+import com.tomasrepcik.voidlauncher.shortcuts.picker.ShortcutPickerScreen
+import com.tomasrepcik.voidlauncher.shortcuts.picker.ShortcutPickerUiState
 import java.time.DayOfWeek
 
 private const val README_WIDTH_DP = 411
@@ -199,6 +202,55 @@ fun ReadmeDrawer() {
                 isLoading = false,
             ),
             actions = drawerActions,
+        )
+    }
+}
+
+@PreviewTest
+@Preview(
+    name = "Landscape schedule picker",
+    widthDp = README_HEIGHT_DP,
+    heightDp = README_WIDTH_DP,
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+    showBackground = true,
+)
+@Composable
+fun LandscapeSchedulePicker() {
+    ReadmePreview {
+        ScheduleEditorScreen(
+            state = ScheduleEditorUiState(
+                isAppPickerOpen = true,
+                installedApps = sampleApps,
+                selectedAppKeys = sampleApps.take(SCHEDULE_APP_COUNT).mapTo(mutableSetOf()) { it.key },
+                isLoading = false,
+            ),
+            onBack = {},
+            onAction = {},
+        )
+    }
+}
+
+@PreviewTest
+@Preview(
+    name = "Landscape shortcut picker",
+    widthDp = README_HEIGHT_DP,
+    heightDp = README_WIDTH_DP,
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+    showBackground = true,
+)
+@Composable
+fun LandscapeShortcutPicker() {
+    ReadmePreview {
+        ShortcutPickerScreen(
+            slot = ShortcutSlot.LEFT,
+            state = ShortcutPickerUiState(apps = sampleApps, isLoading = false),
+            actions = ShortcutPickerActions(
+                onBack = {},
+                onQueryChange = {},
+                onContactsSelected = {},
+                onCameraSelected = {},
+                onAppSelected = {},
+            ),
         )
     }
 }

@@ -31,16 +31,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.tomasrepcik.voidlauncher.appcatalog.content.InstalledAppActionMenu
 import com.tomasrepcik.voidlauncher.appcatalog.content.InstalledAppMenuActions
-import com.tomasrepcik.voidlauncher.launcher.InstalledApp
+import com.tomasrepcik.voidlauncher.appcatalog.content.PickerAppLabel
 import com.tomasrepcik.voidlauncher.design.components.AppIcon
+import com.tomasrepcik.voidlauncher.launcher.InstalledApp
 import kotlinx.coroutines.launch
-
-private data class DrawerAppRowActions(
-    val onClick: () -> Unit,
-    val onAddToHome: () -> Unit,
-    val onRemoveFromHome: () -> Unit,
-    val onUninstall: () -> Unit,
-)
 
 @Composable
 internal fun DrawerAppBrowser(
@@ -79,16 +73,7 @@ internal fun DrawerAppBrowser(
                         modifier = Modifier.padding(top = 10.dp, bottom = 4.dp),
                     )
                 }
-                DrawerAppRow(
-                    app = app,
-                    isPinned = app.key in state.pinnedAppKeys,
-                    actions = DrawerAppRowActions(
-                        onClick = { actions.onAppClicked(app) },
-                        onAddToHome = { actions.onAddHomeApp(app) },
-                        onRemoveFromHome = { actions.onRemoveHomeApp(app) },
-                        onUninstall = { actions.onUninstallApp(app) },
-                    ),
-                )
+                DrawerAppRow(app, app.key in state.pinnedAppKeys, actions)
             }
         }
 
@@ -107,37 +92,42 @@ internal fun DrawerAppBrowser(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun DrawerAppRow(
+internal fun DrawerAppRow(
     app: InstalledApp,
     isPinned: Boolean,
-    actions: DrawerAppRowActions,
+    actions: AppDrawerActions,
+    compact: Boolean = false,
 ) {
     var showMenu by remember { mutableStateOf(false) }
 
     Box {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(22.dp))
-                .combinedClickable(
-                    onClick = actions.onClick,
-                    onLongClick = { showMenu = true },
-                )
-                .background(
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-                    shape = RoundedCornerShape(22.dp),
-                )
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            AppIcon(
-                app = app,
-                modifier = Modifier
-                    .size(42.dp)
-                    .clip(RoundedCornerShape(14.dp)),
+        val modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .combinedClickable(
+                onClick = { actions.onAppClicked(app) },
+                onLongClick = { showMenu = true },
             )
-            Text(text = app.label, style = MaterialTheme.typography.bodyLarge)
+            .background(
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                shape = RoundedCornerShape(22.dp),
+            )
+        if (compact) {
+            PickerAppLabel(app, modifier)
+        } else {
+            Row(
+                modifier = modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AppIcon(
+                    app = app,
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(RoundedCornerShape(14.dp)),
+                )
+                Text(text = app.label, style = MaterialTheme.typography.bodyLarge)
+            }
         }
 
         InstalledAppActionMenu(
@@ -145,9 +135,9 @@ private fun DrawerAppRow(
             isOnHome = isPinned,
             onDismissRequest = { showMenu = false },
             actions = InstalledAppMenuActions(
-                onAddToHome = actions.onAddToHome,
-                onRemoveFromHome = actions.onRemoveFromHome,
-                onUninstall = actions.onUninstall,
+                onAddToHome = { actions.onAddHomeApp(app) },
+                onRemoveFromHome = { actions.onRemoveHomeApp(app) },
+                onUninstall = { actions.onUninstallApp(app) },
             ),
         )
     }
