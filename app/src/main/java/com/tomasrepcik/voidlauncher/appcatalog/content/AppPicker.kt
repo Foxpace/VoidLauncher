@@ -2,7 +2,6 @@ package com.tomasrepcik.voidlauncher.appcatalog.content
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
@@ -53,36 +52,29 @@ internal data class AppPicker(
     val rootTag: String,
     val onQueryChange: (String) -> Unit,
     val onBack: () -> Unit,
-    val landscapeSidePadding: Dp = 20.dp,
+    val sidePadding: Dp = 20.dp,
 )
 
 @Composable
-internal fun AppPickerLayout(
+internal fun LandscapeAppPicker(
     picker: AppPicker,
     header: @Composable (LazyGridState) -> Unit,
     appContent: @Composable (InstalledApp) -> Unit,
     trailingAction: @Composable () -> Unit = {},
-    portrait: @Composable () -> Unit,
 ) {
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        if (maxWidth > maxHeight) {
-            Surface(Modifier.fillMaxSize().testTag(picker.rootTag)) {
-                SwipeNavigationContainer(
-                    modifier = Modifier.fillMaxSize(),
-                    actions = SwipeNavigationActions(onClose = picker.onBack),
-                ) {
-                    LandscapeAppPicker(picker, header, appContent, trailingAction)
-                }
-            }
-        } else {
-            portrait()
+    Surface(Modifier.fillMaxSize().testTag(picker.rootTag)) {
+        SwipeNavigationContainer(
+            modifier = Modifier.fillMaxSize(),
+            actions = SwipeNavigationActions(onClose = picker.onBack),
+        ) {
+            AppPickerContent(picker, header, appContent, trailingAction)
         }
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun LandscapeAppPicker(
+private fun AppPickerContent(
     picker: AppPicker,
     header: @Composable (LazyGridState) -> Unit,
     appContent: @Composable (InstalledApp) -> Unit,
@@ -96,7 +88,7 @@ private fun LandscapeAppPicker(
         modifier = Modifier
             .fillMaxSize()
             .safeDrawingPadding()
-            .padding(horizontal = picker.landscapeSidePadding, vertical = if (keyboardVisible) 0.dp else 12.dp),
+            .padding(horizontal = picker.sidePadding, vertical = if (keyboardVisible) 0.dp else 12.dp),
         verticalArrangement = Arrangement.spacedBy(if (keyboardVisible) 2.dp else 8.dp),
     ) {
         if (!keyboardVisible) header(grid)

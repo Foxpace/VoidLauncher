@@ -31,7 +31,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.tomasrepcik.voidlauncher.appcatalog.content.InstalledAppActionMenu
 import com.tomasrepcik.voidlauncher.appcatalog.content.InstalledAppMenuActions
-import com.tomasrepcik.voidlauncher.appcatalog.content.PickerAppLabel
 import com.tomasrepcik.voidlauncher.design.components.AppIcon
 import com.tomasrepcik.voidlauncher.launcher.InstalledApp
 import kotlinx.coroutines.launch
@@ -73,7 +72,9 @@ internal fun DrawerAppBrowser(
                         modifier = Modifier.padding(top = 10.dp, bottom = 4.dp),
                     )
                 }
-                DrawerAppRow(app, app.key in state.pinnedAppKeys, actions)
+                DrawerApp(app, app.key in state.pinnedAppKeys, actions) { itemModifier ->
+                    DrawerAppRow(app, itemModifier)
+                }
             }
         }
 
@@ -92,11 +93,11 @@ internal fun DrawerAppBrowser(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun DrawerAppRow(
+internal fun DrawerApp(
     app: InstalledApp,
     isPinned: Boolean,
     actions: AppDrawerActions,
-    compact: Boolean = false,
+    content: @Composable (Modifier) -> Unit,
 ) {
     var showMenu by remember { mutableStateOf(false) }
 
@@ -112,23 +113,7 @@ internal fun DrawerAppRow(
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
                 shape = RoundedCornerShape(22.dp),
             )
-        if (compact) {
-            PickerAppLabel(app, modifier)
-        } else {
-            Row(
-                modifier = modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                AppIcon(
-                    app = app,
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(RoundedCornerShape(14.dp)),
-                )
-                Text(text = app.label, style = MaterialTheme.typography.bodyLarge)
-            }
-        }
+        content(modifier)
 
         InstalledAppActionMenu(
             expanded = showMenu,
@@ -140,6 +125,23 @@ internal fun DrawerAppRow(
                 onUninstall = { actions.onUninstallApp(app) },
             ),
         )
+    }
+}
+
+@Composable
+private fun DrawerAppRow(app: InstalledApp, modifier: Modifier) {
+    Row(
+        modifier = modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AppIcon(
+            app = app,
+            modifier = Modifier
+                .size(42.dp)
+                .clip(RoundedCornerShape(14.dp)),
+        )
+        Text(text = app.label, style = MaterialTheme.typography.bodyLarge)
     }
 }
 

@@ -27,11 +27,10 @@ import com.tomasrepcik.voidlauncher.R
 import com.tomasrepcik.voidlauncher.appcatalog.search.SearchTarget
 import com.tomasrepcik.voidlauncher.design.components.LauncherSearchField
 import com.tomasrepcik.voidlauncher.design.components.LauncherSearchOptions
+import com.tomasrepcik.voidlauncher.home.content.LandscapeSuggestions
+import com.tomasrepcik.voidlauncher.home.content.PortraitSuggestions
 import com.tomasrepcik.voidlauncher.home.content.SearchActionButtons
-import com.tomasrepcik.voidlauncher.home.content.SearchOverlayResults
 import com.tomasrepcik.voidlauncher.home.content.ShortcutIconButton
-import com.tomasrepcik.voidlauncher.launcher.AppKey
-import com.tomasrepcik.voidlauncher.launcher.InstalledApp
 import com.tomasrepcik.voidlauncher.launcher.ResolvedShortcut
 import com.tomasrepcik.voidlauncher.launcher.ShortcutSlot
 
@@ -87,7 +86,7 @@ private fun HomeShortcut(
 }
 
 @Composable
-internal fun BoxScope.HomeSearch(
+internal fun BoxScope.PortraitSearchBar(
     state: HomeUiState,
     actions: HomeActions,
     searchFocusRequester: FocusRequester,
@@ -106,7 +105,7 @@ internal fun BoxScope.HomeSearch(
             enter = expandVertically(),
             exit = shrinkVertically(),
         ) {
-            HomeSuggestions(state, actions, onChooseAssistant, landscape = false)
+            PortraitSearchResults(state, actions, onChooseAssistant)
         }
     }
 }
@@ -133,55 +132,37 @@ private fun HomeSearchField(
     )
 }
 
-internal data class SearchOverlayState(
-    val isLoading: Boolean,
-    val suggestions: List<InstalledApp>,
-    val homeAppKeys: Set<AppKey>,
-)
-
-internal data class SearchOverlayActions(
-    val onSuggestionClicked: (InstalledApp) -> Unit,
-    val onAddToHome: (InstalledApp) -> Unit,
-    val onRemoveFromHome: (InstalledApp) -> Unit,
-    val onUninstall: (InstalledApp) -> Unit,
-)
+@Composable
+private fun PortraitSearchResults(state: HomeUiState, actions: HomeActions, onChooseAssistant: () -> Unit) {
+    SearchResultsSurface(Modifier.padding(top = 4.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
+            SearchActionButtons(actions.onSearch, onChooseAssistant, "home")
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+            )
+            PortraitSuggestions(state, actions)
+        }
+    }
+}
 
 @Composable
-internal fun HomeSuggestions(
-    state: HomeUiState,
-    actions: HomeActions,
-    onChooseAssistant: () -> Unit,
-    landscape: Boolean,
-) {
-    val results = SearchOverlayState(state.isLoading, state.searchSuggestions, state.homeAppKeys)
-    val resultActions = SearchOverlayActions(
-        onSuggestionClicked = actions.onAppClicked,
-        onAddToHome = actions.onAddHomeApp,
-        onRemoveFromHome = actions.onRemoveHomeApp,
-        onUninstall = actions.onUninstallApp,
-    )
+internal fun LandscapeSearchResults(state: HomeUiState, actions: HomeActions) {
+    SearchResultsSurface {
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            LandscapeSuggestions(state, actions)
+        }
+    }
+}
+
+@Composable
+private fun SearchResultsSurface(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = if (landscape) 0.dp else 4.dp),
+        modifier = modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f),
         shape = RoundedCornerShape(20.dp),
         tonalElevation = 4.dp,
         shadowElevation = 8.dp,
-    ) {
-        Column(
-            modifier = Modifier
-                .verticalScroll(rememberScrollState())
-                .padding(vertical = if (landscape) 0.dp else 8.dp),
-        ) {
-            if (!landscape) {
-                SearchActionButtons(actions.onSearch, onChooseAssistant, "home")
-                HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                )
-            }
-            SearchOverlayResults(state = results, actions = resultActions, compact = landscape)
-        }
-    }
+        content = content,
+    )
 }

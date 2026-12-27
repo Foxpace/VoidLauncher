@@ -38,32 +38,21 @@ import androidx.compose.ui.unit.dp
 import com.tomasrepcik.voidlauncher.R
 import com.tomasrepcik.voidlauncher.appcatalog.content.InstalledAppActionMenu
 import com.tomasrepcik.voidlauncher.appcatalog.content.InstalledAppMenuActions
-import com.tomasrepcik.voidlauncher.launcher.InstalledApp
 import com.tomasrepcik.voidlauncher.design.components.AppIcon
+import com.tomasrepcik.voidlauncher.home.HomeActions
 import com.tomasrepcik.voidlauncher.home.HomeAppRowActions
 import com.tomasrepcik.voidlauncher.home.HomeAppRowState
-import com.tomasrepcik.voidlauncher.home.SearchOverlayActions
-import com.tomasrepcik.voidlauncher.home.SearchOverlayState
+import com.tomasrepcik.voidlauncher.home.HomeUiState
+import com.tomasrepcik.voidlauncher.launcher.InstalledApp
 
 @Composable
-internal fun SearchOverlayResults(
-    state: SearchOverlayState,
-    actions: SearchOverlayActions,
-    compact: Boolean,
-) {
-    when {
-        state.suggestions.isNotEmpty() && compact -> LandscapeSuggestions(state, actions)
-        state.suggestions.isNotEmpty() -> state.suggestions.forEach { app ->
-            key(app.key) {
-                SearchSuggestion(app, state, actions, SuggestionLayout.ListItem)
-            }
-        }
-        state.isLoading -> LinearProgressIndicator(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+private fun EmptySearchResults(isLoading: Boolean) {
+    if (isLoading) {
+        LinearProgressIndicator(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
         )
-        else -> Text(
+    } else {
+        Text(
             text = stringResource(R.string.no_matching_apps),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
@@ -75,12 +64,29 @@ internal fun SearchOverlayResults(
 private enum class SuggestionLayout { ListItem, Inline, IconOnly }
 
 @Composable
-private fun LandscapeSuggestions(state: SearchOverlayState, actions: SearchOverlayActions) {
+internal fun PortraitSuggestions(state: HomeUiState, actions: HomeActions) {
+    if (state.searchSuggestions.isEmpty()) {
+        EmptySearchResults(state.isLoading)
+        return
+    }
+    state.searchSuggestions.forEach { app ->
+        key(app.key) {
+            SearchSuggestion(app, state, actions, SuggestionLayout.ListItem)
+        }
+    }
+}
+
+@Composable
+internal fun LandscapeSuggestions(state: HomeUiState, actions: HomeActions) {
+    if (state.searchSuggestions.isEmpty()) {
+        EmptySearchResults(state.isLoading)
+        return
+    }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val cellWidth = maxWidth / state.suggestions.size
+        val cellWidth = maxWidth / state.searchSuggestions.size
         val layout = if (cellWidth < 112.dp) SuggestionLayout.IconOnly else SuggestionLayout.Inline
         Row(Modifier.fillMaxWidth()) {
-            state.suggestions.forEach { app ->
+            state.searchSuggestions.forEach { app ->
                 key(app.key) {
                     SearchSuggestion(app, state, actions, layout, Modifier.weight(1f))
                 }
@@ -93,8 +99,8 @@ private fun LandscapeSuggestions(state: SearchOverlayState, actions: SearchOverl
 @Composable
 private fun SearchSuggestion(
     app: InstalledApp,
-    state: SearchOverlayState,
-    actions: SearchOverlayActions,
+    state: HomeUiState,
+    actions: HomeActions,
     layout: SuggestionLayout,
     modifier: Modifier = Modifier,
 ) {
@@ -107,7 +113,7 @@ private fun SearchSuggestion(
                 .fillMaxWidth()
                 .testTag("home_search_suggestion_${app.label}")
                 .combinedClickable(
-                    onClick = { actions.onSuggestionClicked(app) },
+                    onClick = { actions.onAppClicked(app) },
                     onLongClick = { showMenu = true },
                 ),
         )
@@ -116,9 +122,9 @@ private fun SearchSuggestion(
             isOnHome = app.key in state.homeAppKeys,
             onDismissRequest = { showMenu = false },
             actions = InstalledAppMenuActions(
-                onAddToHome = { actions.onAddToHome(app) },
-                onRemoveFromHome = { actions.onRemoveFromHome(app) },
-                onUninstall = { actions.onUninstall(app) },
+                onAddToHome = { actions.onAddHomeApp(app) },
+                onRemoveFromHome = { actions.onRemoveHomeApp(app) },
+                onUninstall = { actions.onUninstallApp(app) },
             ),
         )
     }

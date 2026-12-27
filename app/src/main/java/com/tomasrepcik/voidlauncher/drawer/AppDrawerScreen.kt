@@ -2,6 +2,7 @@ package com.tomasrepcik.voidlauncher.drawer
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,12 +30,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.tomasrepcik.voidlauncher.R
 import com.tomasrepcik.voidlauncher.appcatalog.content.AppPicker
-import com.tomasrepcik.voidlauncher.appcatalog.content.AppPickerLayout
+import com.tomasrepcik.voidlauncher.appcatalog.content.LandscapeAppPicker
+import com.tomasrepcik.voidlauncher.appcatalog.content.PickerAppLabel
 import com.tomasrepcik.voidlauncher.design.components.LauncherSearchField
 import com.tomasrepcik.voidlauncher.design.components.LauncherSearchOptions
 import com.tomasrepcik.voidlauncher.design.components.SwipeNavigationActions
 import com.tomasrepcik.voidlauncher.design.components.SwipeNavigationContainer
+import com.tomasrepcik.voidlauncher.design.isLandscape
 import com.tomasrepcik.voidlauncher.design.theme.LandscapeSidePadding
+import com.tomasrepcik.voidlauncher.design.theme.PortraitSidePadding
 import com.tomasrepcik.voidlauncher.design.theme.screenSidePadding
 import kotlinx.coroutines.launch
 
@@ -43,25 +47,39 @@ fun AppDrawerScreen(
     state: DrawerUiState,
     actions: AppDrawerActions,
 ) {
-    AppPickerLayout(
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        if (isLandscape) {
+            LandscapeDrawer(state, actions)
+        } else {
+            PortraitDrawer(state, actions)
+        }
+    }
+}
+
+@Composable
+private fun LandscapeDrawer(
+    state: DrawerUiState,
+    actions: AppDrawerActions,
+) {
+    LandscapeAppPicker(
         picker = AppPicker(
             apps = state.apps,
             query = state.query,
             isLoading = state.isLoading && state.apps.isEmpty(),
             rootTag = "drawer_root",
-            landscapeSidePadding = LandscapeSidePadding,
+            sidePadding = LandscapeSidePadding,
             searchTag = "drawer_search_field",
             onQueryChange = actions.onQueryChange,
             onBack = actions.onBack,
         ),
         header = { grid -> LandscapeDrawerHeader(state, grid) },
         appContent = { app ->
-            DrawerAppRow(app, app.key in state.pinnedAppKeys, actions, compact = true)
+            DrawerApp(app, app.key in state.pinnedAppKeys, actions) { modifier ->
+                PickerAppLabel(app, modifier)
+            }
         },
         trailingAction = { DrawerSettings(actions.onOpenSettings) },
-    ) {
-        PortraitDrawer(state, actions)
-    }
+    )
 }
 
 @Composable
@@ -101,7 +119,7 @@ private fun PortraitDrawer(state: DrawerUiState, actions: AppDrawerActions) {
             modifier = Modifier.fillMaxSize(),
             actions = SwipeNavigationActions(onClose = actions.onBack),
         ) {
-            Column(Modifier.fillMaxSize().screenSidePadding(landscape = false)) {
+            Column(Modifier.fillMaxSize().screenSidePadding(PortraitSidePadding)) {
                 AppDrawerHeader(actions)
                 AppDrawerContent(
                     state = state,

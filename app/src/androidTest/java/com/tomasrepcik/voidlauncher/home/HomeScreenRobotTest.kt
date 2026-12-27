@@ -2,6 +2,7 @@ package com.tomasrepcik.voidlauncher.home
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -184,12 +185,42 @@ class LandscapeHomeTest {
     val composeRule = createComposeRule()
 
     @Test
+    fun givenSquareHome_whenWindowBecomesWiderThanTall_thenSearchMovesBelowApps() {
+        // GIVEN
+        val robot = HomeRobot(composeRule)
+        robot.launch(window = Modifier.size(320.dp))
+        val field = composeRule.onNodeWithTag("home_search_field")
+        val app = composeRule.onNodeWithTag("home_app_Signal")
+        assertTrue(field.fetchSemanticsNode().boundsInRoot.bottom <= app.fetchSemanticsNode().boundsInRoot.top)
+
+        // WHEN
+        composeRule.runOnIdle { robot.windowModifier = Modifier.size(320.dp, 316.dp) }
+
+        // THEN
+        assertTrue(app.fetchSemanticsNode().boundsInRoot.bottom <= field.fetchSemanticsNode().boundsInRoot.top)
+    }
+
+    @Test
+    fun givenLandscapeHome_whenHoldingAnIconWithoutDragging_thenTheMenuOpens() {
+        // GIVEN
+        val robot = HomeRobot(composeRule)
+        robot.launch(window = Modifier.height(300.dp))
+
+        // WHEN
+        composeRule.onNodeWithTag("home_app_Signal").performTouchInput { longClick() }
+
+        // THEN
+        composeRule.onNodeWithText("Remove from Home").assertIsDisplayed()
+        composeRule.onNodeWithText("Uninstall").assertIsDisplayed()
+    }
+
+    @Test
     fun givenFiveSearchMatches_whenTappingTheLastIcon_thenAllFitInOneRowAndTheAppOpens() {
         // GIVEN
         val robot = HomeRobot(composeRule)
         val labels = listOf("Mail", "Maps", "Meet", "Messages", "Music")
         robot.launch(
-            landscape = true,
+            window = Modifier.height(300.dp),
             suggestedApps = labels.map { installedApp(it) },
             initialQuery = "m",
         )
@@ -210,7 +241,7 @@ class LandscapeHomeTest {
     fun givenLandscapeHome_whenSwipingUpFromSearch_thenGridStaysAboveFocusedField() {
         // GIVEN
         val robot = HomeRobot(composeRule)
-        robot.launch(landscape = true)
+        robot.launch(window = Modifier.height(300.dp))
         val first = composeRule.onNodeWithTag("home_app_Signal").fetchSemanticsNode().boundsInRoot
         val second = composeRule.onNodeWithTag("home_app_Spotify").fetchSemanticsNode().boundsInRoot
         val search = composeRule.onNodeWithTag("home_search_field")
@@ -230,7 +261,7 @@ class LandscapeHomeTest {
     fun givenLandscapeHome_whenSwipingLeftAcrossIcons_thenDrawerOpens() {
         // GIVEN
         val robot = HomeRobot(composeRule)
-        robot.launch(landscape = true)
+        robot.launch(window = Modifier.height(300.dp))
 
         // WHEN
         composeRule.onNodeWithTag("home_primary_apps").performTouchInput { swipeLeft() }
@@ -243,7 +274,7 @@ class LandscapeHomeTest {
     fun givenLandscapeHome_whenDraggingAnIconLeft_thenItMovesWithoutOpeningTheDrawer() {
         // GIVEN
         val robot = HomeRobot(composeRule)
-        robot.launch(landscape = true)
+        robot.launch(window = Modifier.height(300.dp))
         val first = composeRule.onNodeWithTag("home_app_Signal").fetchSemanticsNode().boundsInRoot
         val second = composeRule.onNodeWithTag("home_app_Spotify")
         val delta = first.center - second.fetchSemanticsNode().boundsInRoot.center
@@ -285,15 +316,18 @@ private class HomeRobot(
     var addedHomeAppLabel: String? = null
         private set
 
+    var windowModifier by mutableStateOf<Modifier>(Modifier)
+
     fun launch(
         homeApps: List<InstalledApp> = listOf(installedApp("Signal"), installedApp("Spotify")),
         suggestedApps: List<InstalledApp> = emptyList(),
         isScheduleActive: Boolean = false,
-        landscape: Boolean = false,
+        window: Modifier = Modifier,
         initialQuery: String = "",
     ) {
+        windowModifier = window
         composeRule.setContent {
-            Box(if (landscape) Modifier.height(300.dp) else Modifier) {
+            Box(windowModifier) {
                 VoidLauncherTheme {
                     var query by remember { mutableStateOf(initialQuery) }
                     HomeScreen(

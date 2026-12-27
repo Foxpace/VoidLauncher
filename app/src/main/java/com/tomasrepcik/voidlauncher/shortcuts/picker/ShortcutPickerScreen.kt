@@ -1,6 +1,7 @@
 package com.tomasrepcik.voidlauncher.shortcuts.picker
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,12 +16,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.tomasrepcik.voidlauncher.R
 import com.tomasrepcik.voidlauncher.appcatalog.content.AppPicker
-import com.tomasrepcik.voidlauncher.appcatalog.content.AppPickerLayout
+import com.tomasrepcik.voidlauncher.appcatalog.content.LandscapeAppPicker
 import com.tomasrepcik.voidlauncher.appcatalog.content.PickerAppLabel
 import com.tomasrepcik.voidlauncher.customization.settings.CustomizationHeader
 import com.tomasrepcik.voidlauncher.customization.settings.displayName
 import com.tomasrepcik.voidlauncher.design.components.SwipeNavigationActions
 import com.tomasrepcik.voidlauncher.design.components.SwipeNavigationContainer
+import com.tomasrepcik.voidlauncher.design.isLandscape
 import com.tomasrepcik.voidlauncher.launcher.ShortcutSlot
 
 @Composable
@@ -30,7 +32,22 @@ fun ShortcutPickerScreen(
     actions: ShortcutPickerActions,
 ) {
     val title = stringResource(R.string.pick_shortcut_title, slot.displayName())
-    AppPickerLayout(
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        if (isLandscape) {
+            LandscapeShortcutPicker(title, state, actions)
+        } else {
+            PortraitShortcutPicker(title, state, actions)
+        }
+    }
+}
+
+@Composable
+private fun LandscapeShortcutPicker(
+    title: String,
+    state: ShortcutPickerUiState,
+    actions: ShortcutPickerActions,
+) {
+    LandscapeAppPicker(
         picker = AppPicker(
             apps = state.apps,
             query = state.query,
@@ -52,9 +69,7 @@ fun ShortcutPickerScreen(
                 modifier = Modifier.clickable(enabled = !state.isSaving) { actions.onAppSelected(app) },
             )
         },
-    ) {
-        PortraitShortcutPicker(title, state, actions)
-    }
+    )
 }
 
 @Composable

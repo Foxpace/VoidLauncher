@@ -1,18 +1,11 @@
 package com.tomasrepcik.voidlauncher.home
 
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutoutPadding
@@ -23,9 +16,9 @@ import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
@@ -40,25 +33,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.AwaitPointerEventScope
-import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.center
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toOffset
@@ -66,15 +53,14 @@ import androidx.compose.ui.zIndex
 import com.tomasrepcik.voidlauncher.R
 import com.tomasrepcik.voidlauncher.appearance.HomeAppearanceState
 import com.tomasrepcik.voidlauncher.appearance.HomeBackgroundContainer
-import com.tomasrepcik.voidlauncher.design.components.AppIcon
 import com.tomasrepcik.voidlauncher.design.components.SwipeNavigationActions
 import com.tomasrepcik.voidlauncher.design.components.SwipeNavigationConfig
 import com.tomasrepcik.voidlauncher.design.components.SwipeNavigationContainer
+import com.tomasrepcik.voidlauncher.design.isLandscape
 import com.tomasrepcik.voidlauncher.home.content.AssistantPickerDialog
-import com.tomasrepcik.voidlauncher.home.content.HomeAppActionButtons
-import com.tomasrepcik.voidlauncher.home.content.HomeAppMenu
-import com.tomasrepcik.voidlauncher.home.content.HomeEmptyState
 import com.tomasrepcik.voidlauncher.home.content.KeyboardSearchActions
+import com.tomasrepcik.voidlauncher.home.content.LandscapeHomeEmptyState
+import com.tomasrepcik.voidlauncher.home.content.PortraitHomeEmptyState
 import com.tomasrepcik.voidlauncher.home.content.RenameAppDialog
 import com.tomasrepcik.voidlauncher.launcher.AppKey
 import com.tomasrepcik.voidlauncher.launcher.InstalledApp
@@ -90,7 +76,6 @@ fun HomeScreen(
 ) {
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
-    val searchFocusRequester = remember { FocusRequester() }
     val controller = rememberHomeScreenController()
     var isAssistantPickerVisible by rememberSaveable { mutableStateOf(false) }
     val bottomSwipeInset = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
@@ -132,7 +117,7 @@ fun HomeScreen(
                 canNavigate = { !controller.isHoldingApp },
                 onOpen = actions.onOpenDrawer,
                 onBottomSwipeUp = {
-                    searchFocusRequester.requestFocus()
+                    controller.searchFocusRequester.requestFocus()
                     keyboardController?.show()
                 },
             ),
@@ -141,7 +126,6 @@ fun HomeScreen(
                 state = state,
                 actions = screenActions,
                 controller = controller,
-                searchFocusRequester = searchFocusRequester,
                 onChooseAssistant = {
                     dismissSearch()
                     isAssistantPickerVisible = true
@@ -177,12 +161,11 @@ private fun HomeContent(
     state: HomeUiState,
     actions: HomeActions,
     controller: HomeScreenController,
-    searchFocusRequester: FocusRequester,
     onChooseAssistant: () -> Unit,
 ) {
     val focusManager = LocalFocusManager.current
-    BoxWithConstraints(
-        modifier = Modifier
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val contentModifier = Modifier
             .fillMaxSize()
             .displayCutoutPadding()
             .statusBarsPadding()
@@ -194,18 +177,41 @@ private fun HomeContent(
                     controller.clearSelection()
                     focusManager.clearFocus()
                 }
-            },
-    ) {
-        if (maxWidth > maxHeight) {
-            LandscapeHome(state, actions, controller, searchFocusRequester, onChooseAssistant)
-        } else {
-            Box(Modifier.fillMaxSize().padding(vertical = 12.dp)) {
-                HomeApps(state, actions, controller, landscape = false)
-                HomeShortcuts(state.shortcuts, actions.onShortcutClicked)
-                HomeSearch(state, actions, searchFocusRequester, onChooseAssistant)
-                KeyboardSearchActions(state.query, actions, onChooseAssistant)
             }
+        if (isLandscape) {
+            LandscapeHome(state, actions, controller, onChooseAssistant, contentModifier)
+        } else {
+            PortraitHome(state, actions, controller, onChooseAssistant, contentModifier)
         }
+    }
+}
+
+@Composable
+private fun PortraitHome(
+    state: HomeUiState,
+    actions: HomeActions,
+    controller: HomeScreenController,
+    onChooseAssistant: () -> Unit,
+    modifier: Modifier,
+) {
+    Box(modifier.padding(vertical = 12.dp)) {
+        when {
+            state.homeApps.isNotEmpty() -> LazyVerticalGrid(
+                columns = GridCells.Fixed(1),
+                state = controller.gridState,
+                modifier = Modifier.padding(top = 88.dp, bottom = 96.dp).testTag("home_primary_apps"),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                homeApps(state.homeApps, actions, controller) { app, row, events ->
+                    PortraitHomeApp(app, row, events)
+                }
+            }
+            state.isLoading -> HomeLoadingState(Modifier.fillMaxWidth().padding(top = 104.dp))
+            else -> PortraitHomeEmptyState(state.isScheduleActive, actions)
+        }
+        HomeShortcuts(state.shortcuts, actions.onShortcutClicked)
+        PortraitSearchBar(state, actions, controller.searchFocusRequester, onChooseAssistant)
+        KeyboardSearchActions(state.query, actions, onChooseAssistant)
     }
 }
 
@@ -215,13 +221,12 @@ private fun LandscapeHome(
     state: HomeUiState,
     actions: HomeActions,
     controller: HomeScreenController,
-    searchFocusRequester: FocusRequester,
     onChooseAssistant: () -> Unit,
+    modifier: Modifier,
 ) {
     val keyboardVisible = WindowInsets.isImeVisible
     Column(
-        modifier = Modifier
-            .fillMaxSize()
+        modifier = modifier
             .imePadding()
             .padding(vertical = if (keyboardVisible) 0.dp else 12.dp),
         verticalArrangement = Arrangement.spacedBy(if (keyboardVisible) 2.dp else 8.dp),
@@ -230,76 +235,46 @@ private fun LandscapeHome(
             modifier = Modifier.weight(1f).fillMaxWidth(),
             contentAlignment = Alignment.BottomCenter,
         ) {
-            if (state.query.isBlank()) {
-                HomeApps(state, actions, controller, landscape = true)
-            } else {
-                HomeSuggestions(state, actions, onChooseAssistant, landscape = true)
+            when {
+                state.query.isNotBlank() -> LandscapeSearchResults(state, actions)
+                state.homeApps.isNotEmpty() -> LazyVerticalGrid(
+                    columns = GridCells.Adaptive(100.dp),
+                    state = controller.gridState,
+                    modifier = Modifier.fillMaxSize().testTag("home_primary_apps"),
+                    verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+                ) {
+                    homeApps(state.homeApps, actions, controller) { app, row, events ->
+                        LandscapeHomeApp(app, row, events)
+                    }
+                }
+                state.isLoading -> HomeLoadingState(
+                    Modifier.align(Alignment.TopStart).fillMaxWidth().padding(top = 16.dp),
+                )
+                else -> LandscapeHomeEmptyState(state.isScheduleActive, actions)
             }
         }
-        LandscapeSearchBar(state, actions, searchFocusRequester, onChooseAssistant)
+        LandscapeSearchBar(state, actions, controller.searchFocusRequester, onChooseAssistant)
     }
 }
 
-@Composable
-private fun BoxScope.HomeApps(
-    state: HomeUiState,
-    actions: HomeActions,
-    controller: HomeScreenController,
-    landscape: Boolean,
-) {
-    when {
-        state.isLoading && state.homeApps.isEmpty() -> HomeLoadingState(
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .fillMaxWidth()
-                .padding(top = if (landscape) 16.dp else 104.dp),
-        )
-        state.homeApps.isEmpty() -> HomeEmptyState(
-            isScheduleActive = state.isScheduleActive,
-            landscape = landscape,
-            onOpenDrawer = actions.onOpenDrawer,
-            onOpenSchedules = actions.onOpenSchedules,
-        )
-        else -> HomeAppGrid(state.homeApps, actions, controller, landscape)
-    }
-}
-
-@Composable
-private fun BoxScope.HomeAppGrid(
+private fun LazyGridScope.homeApps(
     apps: List<InstalledApp>,
     actions: HomeActions,
     controller: HomeScreenController,
-    landscape: Boolean,
+    content: @Composable (InstalledApp, HomeAppRowState, HomeAppRowActions) -> Unit,
 ) {
-    LazyVerticalGrid(
-        columns = if (landscape) GridCells.Adaptive(100.dp) else GridCells.Fixed(1),
-        state = controller.gridState,
-        modifier = Modifier
-            .align(Alignment.TopStart)
-            .then(if (landscape) Modifier.fillMaxSize() else Modifier.padding(top = 88.dp, bottom = 96.dp))
-            .testTag("home_primary_apps"),
-        verticalArrangement = if (landscape) {
-            Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
-        } else {
-            Arrangement.spacedBy(4.dp)
-        },
-    ) {
-        itemsIndexed(
-            items = apps,
-            key = { _, app -> "${app.key.packageName}:${app.key.activityName}" },
-        ) { index, app ->
-            val rowState = controller.rowState(app)
-            HomeApp(
-                landscape = landscape,
-                app = app,
-                state = rowState,
-                actions = controller.rowActions(app, index, actions),
-                modifier = when {
-                    rowState.isDragging -> Modifier.draggedApp(controller.dragOffset)
-                    !controller.isDragging -> Modifier.animateItem()
-                    else -> Modifier
-                },
-            )
+    itemsIndexed(
+        items = apps,
+        key = { _, app -> "${app.key.packageName}:${app.key.activityName}" },
+    ) { index, app ->
+        val row = controller.rowState(app)
+        val modifier = when {
+            row.isDragging -> Modifier.draggedApp(controller.dragOffset)
+            !controller.isDragging -> Modifier.animateItem()
+            else -> Modifier
+        }
+        Box(modifier) {
+            content(app, row, controller.rowActions(app, index, actions))
         }
     }
 }
@@ -312,24 +287,6 @@ private fun Modifier.draggedApp(offset: Offset): Modifier =
         }
         .shadow(8.dp, RoundedCornerShape(16.dp))
 
-internal data class HomeAppRowState(
-    val showActions: Boolean,
-    val showMenu: Boolean,
-    val isDragging: Boolean,
-)
-
-internal data class HomeAppRowActions(
-    val onClick: () -> Unit,
-    val onRemove: () -> Unit,
-    val onRename: () -> Unit,
-    val onUninstall: () -> Unit,
-    val onToggleMenu: (Boolean) -> Unit,
-    val onLongPress: () -> Unit,
-    val onDragStart: () -> Unit,
-    val onDrag: (Offset) -> Unit,
-    val onRelease: () -> Unit,
-)
-
 @Composable
 private fun rememberHomeScreenController(): HomeScreenController {
     val gridState = rememberLazyGridState()
@@ -339,6 +296,7 @@ private fun rememberHomeScreenController(): HomeScreenController {
 private class HomeScreenController(
     val gridState: LazyGridState,
 ) {
+    val searchFocusRequester = FocusRequester()
     private var draggedIndex by mutableIntStateOf(-1)
     private var draggedAppKey by mutableStateOf<AppKey?>(null)
     private var activeAppKey by mutableStateOf<AppKey?>(null)
@@ -463,102 +421,4 @@ private fun HomeLoadingState(
             color = MaterialTheme.colorScheme.secondary,
         )
     }
-}
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun HomeApp(
-    app: InstalledApp,
-    state: HomeAppRowState,
-    actions: HomeAppRowActions,
-    landscape: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    val currentActions by rememberUpdatedState(actions)
-    val item = Modifier
-        .fillMaxWidth()
-        .clip(RoundedCornerShape(16.dp))
-        .clickable(enabled = !state.showActions, onClick = actions.onClick)
-        .pointerInput(app.key, landscape) {
-            awaitEachGesture {
-                val down = awaitFirstDown(requireUnconsumed = false)
-                if (awaitLongPressOrCancellation(down.id) != null) {
-                    currentActions.onLongPress()
-                    val dragged = try {
-                        trackHomeAppDrag(down.id, viewConfiguration.touchSlop, currentActions)
-                    } finally {
-                        currentActions.onRelease()
-                    }
-                    if (landscape && !dragged) currentActions.onToggleMenu(true)
-                }
-            }
-        }
-        .testTag("home_app_${app.label}")
-    Box(modifier = modifier) {
-        if (landscape) {
-            LandscapeAppIcon(app, item)
-            HomeAppMenu(state.showMenu, actions, showRemove = true)
-        } else {
-            Row(
-                modifier = item.padding(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                AppIcon(app, Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)))
-                Text(
-                    text = app.label,
-                    style = MaterialTheme.typography.bodyLarge,
-                    maxLines = 1,
-                    modifier = Modifier.weight(1f),
-                )
-                HomeAppActionButtons(app.label, state, actions)
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun LandscapeAppIcon(app: InstalledApp, modifier: Modifier) {
-    val compact = WindowInsets.isImeVisible
-    Column(
-        modifier = modifier.padding(if (compact) 4.dp else 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        AppIcon(app, Modifier.size(if (compact) 40.dp else 48.dp).clip(RoundedCornerShape(12.dp)))
-        if (!compact) {
-            Text(
-                text = app.label,
-                style = MaterialTheme.typography.labelLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
-private suspend fun AwaitPointerEventScope.trackHomeAppDrag(
-    pointerId: PointerId,
-    touchSlop: Float,
-    actions: HomeAppRowActions,
-): Boolean {
-    var isDragging = false
-    var totalDelta = Offset.Zero
-    var change = awaitPointerEvent().changes.firstOrNull { it.id == pointerId }
-    while (change?.pressed == true) {
-        val dragAmount = change.positionChange()
-        totalDelta += dragAmount
-        if (!isDragging && totalDelta.getDistance() > touchSlop) {
-            isDragging = true
-            actions.onDragStart()
-        }
-        if (isDragging) {
-            actions.onDrag(dragAmount)
-            change.consume()
-        }
-        change = awaitPointerEvent().changes.firstOrNull { it.id == pointerId }
-    }
-    change?.consume()
-    return isDragging
 }

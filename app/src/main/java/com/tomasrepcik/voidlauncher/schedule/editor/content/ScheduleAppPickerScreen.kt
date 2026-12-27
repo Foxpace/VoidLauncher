@@ -1,7 +1,9 @@
 package com.tomasrepcik.voidlauncher.schedule.editor.content
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -24,11 +26,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.tomasrepcik.voidlauncher.R
 import com.tomasrepcik.voidlauncher.appcatalog.content.AppPicker
-import com.tomasrepcik.voidlauncher.appcatalog.content.AppPickerLayout
+import com.tomasrepcik.voidlauncher.appcatalog.content.LandscapeAppPicker
 import com.tomasrepcik.voidlauncher.appcatalog.content.PickerAppLabel
 import com.tomasrepcik.voidlauncher.design.components.AppIcon
 import com.tomasrepcik.voidlauncher.design.components.LauncherSearchField
 import com.tomasrepcik.voidlauncher.design.components.LauncherSearchOptions
+import com.tomasrepcik.voidlauncher.design.isLandscape
 import com.tomasrepcik.voidlauncher.launcher.InstalledApp
 import com.tomasrepcik.voidlauncher.schedule.ScheduleHeader
 import com.tomasrepcik.voidlauncher.schedule.ScheduleScaffold
@@ -41,7 +44,22 @@ internal fun ScheduleAppPickerScreen(
     onBack: () -> Unit,
     onAction: (ScheduleEditorAction) -> Unit,
 ) {
-    AppPickerLayout(
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        if (isLandscape) {
+            LandscapeScheduleAppPicker(state, onBack, onAction)
+        } else {
+            PortraitScheduleAppPicker(state, onBack, onAction)
+        }
+    }
+}
+
+@Composable
+private fun LandscapeScheduleAppPicker(
+    state: ScheduleEditorUiState,
+    onBack: () -> Unit,
+    onAction: (ScheduleEditorAction) -> Unit,
+) {
+    LandscapeAppPicker(
         picker = AppPicker(
             apps = state.installedApps,
             query = state.appQuery,
@@ -75,9 +93,7 @@ internal fun ScheduleAppPickerScreen(
                 Text(stringResource(R.string.done))
             }
         },
-    ) {
-        PortraitScheduleAppPicker(state, onBack, onAction)
-    }
+    )
 }
 
 @Composable

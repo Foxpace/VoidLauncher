@@ -8,12 +8,13 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 internal val LandscapeSidePadding = 32.dp
-private val PortraitSidePadding = 24.dp
+internal val PortraitSidePadding = 24.dp
 
 @Composable
-internal fun Modifier.screenSidePadding(landscape: Boolean): Modifier =
+internal fun Modifier.screenSidePadding(padding: Dp): Modifier =
     windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-        .padding(horizontal = if (landscape) LandscapeSidePadding else PortraitSidePadding)
+        .padding(horizontal = padding)
