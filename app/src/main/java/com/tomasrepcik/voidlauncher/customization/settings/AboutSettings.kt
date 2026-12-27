@@ -15,6 +15,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.PrivacyTip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
@@ -39,6 +41,7 @@ private const val MIT_LICENSE_URL = "https://opensource.org/license/mit"
 @Composable
 internal fun AboutSettings(
     onOpenLicenses: () -> Unit,
+    onOpenPrivacyPolicy: () -> Unit,
 ) {
     val appVersion = rememberAppVersion()
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -60,27 +63,47 @@ internal fun AboutSettings(
                 ),
             )
         }
-        ElevatedCard(
+        AboutLink(
+            icon = Icons.Outlined.PrivacyTip,
+            title = stringResource(R.string.privacy_policy),
+            summary = stringResource(R.string.privacy_policy_summary),
+            testTag = "privacy_policy_button",
+            onClick = onOpenPrivacyPolicy,
+        )
+        AboutLink(
+            icon = Icons.Outlined.Description,
+            title = stringResource(R.string.open_source_licenses),
+            summary = stringResource(R.string.open_source_licenses_summary),
+            testTag = "open_source_licenses_button",
             onClick = onOpenLicenses,
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("open_source_licenses_button"),
-        ) {
-            AboutRow(
-                icon = {
-                    Icon(imageVector = Icons.Outlined.Description, contentDescription = null)
-                },
-                title = stringResource(R.string.open_source_licenses),
-                summary = stringResource(R.string.open_source_licenses_summary),
-                trailing = {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
-                        contentDescription = null,
-                        modifier = Modifier.padding(12.dp),
-                    )
-                },
-            )
-        }
+        )
+    }
+}
+
+@Composable
+private fun AboutLink(
+    icon: ImageVector,
+    title: String,
+    summary: String,
+    testTag: String,
+    onClick: () -> Unit,
+) {
+    ElevatedCard(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().testTag(testTag),
+    ) {
+        AboutRow(
+            icon = { Icon(imageVector = icon, contentDescription = null) },
+            title = title,
+            summary = summary,
+            trailing = {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
+                    contentDescription = null,
+                    modifier = Modifier.padding(12.dp),
+                )
+            },
+        )
     }
 }
 

@@ -37,7 +37,7 @@ Most launchers treat every installed app as equally urgent. VoidLauncher does no
 
 Home is a short list that you control. The full drawer stays one swipe away, and schedules can change the Home list by weekday and time. They decide what is prominent, never what remains accessible.
 
-The launcher asks for no internet permission, account, or cloud service.
+The launcher asks for no internet permission, account, or cloud service. See the [VoidLauncher privacy policy](https://tomasrepcik.dev/voidlauncher/privacy-policy).
 
 ## What it does
 

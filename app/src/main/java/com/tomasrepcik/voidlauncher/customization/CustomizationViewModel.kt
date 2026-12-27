@@ -32,6 +32,7 @@ class CustomizationViewModel(
             CustomizationAction.Back -> CustomizationNavigationEvent.Back
             is CustomizationAction.EditShortcut -> CustomizationNavigationEvent.EditShortcut(action.slot)
             CustomizationAction.OpenSchedules -> CustomizationNavigationEvent.OpenSchedules
+            CustomizationAction.OpenPrivacyPolicy -> CustomizationNavigationEvent.OpenPrivacyPolicy
             CustomizationAction.ShowNavigationTutorial ->
                 CustomizationNavigationEvent.ShowNavigationTutorial
         }

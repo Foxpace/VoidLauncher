@@ -1,0 +1,32 @@
+require "base64"
+require "json"
+
+def play_service_account
+  encoded = ENV.fetch("GOOGLE_PLAY_SERVICE_ACCOUNT_BASE64", "").strip
+  UI.user_error!("Missing GOOGLE_PLAY_SERVICE_ACCOUNT_BASE64") if encoded.empty?
+
+  key = Base64.strict_decode64(encoded.gsub(/\s+/, ""))
+  account = JSON.parse(key)
+  unless account.is_a?(Hash) && account["type"] == "service_account"
+    UI.user_error!("Expected a Google Play service account")
+  end
+  key
+rescue ArgumentError, JSON::ParserError
+  UI.user_error!("GOOGLE_PLAY_SERVICE_ACCOUNT_BASE64 must contain base64-encoded JSON")
+end
+
+platform :android do
+  lane :internal do
+    upload_to_play_store(
+      package_name: "com.tomasrepcik.voidlauncher",
+      aab: ENV.fetch("AAB_PATH"),
+      json_key_data: play_service_account,
+      track: "internal",
+      release_status: "draft",
+      metadata_path: File.expand_path("../build/google-play/metadata", __dir__),
+      sync_image_upload: true,
+      skip_upload_apk: true,
+      skip_upload_changelogs: true
+    )
+  end
+end

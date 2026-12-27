@@ -29,6 +29,7 @@ class CustomizationScreenRobotTest {
         // GIVEN
         var backRequests = 0
         var scheduleRequests = 0
+        var privacyRequests = 0
         var tutorialRequests = 0
         composeRule.setContent {
             VoidLauncherTheme {
@@ -40,6 +41,7 @@ class CustomizationScreenRobotTest {
                         onBack = { backRequests += 1 },
                         onEditShortcut = {},
                         onOpenSchedules = { scheduleRequests += 1 },
+                        onOpenPrivacyPolicy = { privacyRequests += 1 },
                         onShowNavigationTutorial = { tutorialRequests += 1 },
                     ),
                 )
@@ -63,6 +65,10 @@ class CustomizationScreenRobotTest {
             .assertIsDisplayed()
         composeRule.onNodeWithText("1.0 (1)")
             .assertIsDisplayed()
+        composeRule.onNodeWithTag("privacy_policy_button")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
         composeRule.onNodeWithTag("open_source_licenses_button")
             .performScrollTo()
             .assertIsDisplayed()
@@ -78,6 +84,7 @@ class CustomizationScreenRobotTest {
         // THEN
         assertEquals(1, backRequests)
         assertEquals(1, scheduleRequests)
+        assertEquals(1, privacyRequests)
         assertEquals(1, tutorialRequests)
     }
 
@@ -101,6 +108,7 @@ class CustomizationScreenRobotTest {
                         onBack = {},
                         onEditShortcut = {},
                         onOpenSchedules = {},
+                        onOpenPrivacyPolicy = {},
                         onShowNavigationTutorial = {},
                     ),
                 )

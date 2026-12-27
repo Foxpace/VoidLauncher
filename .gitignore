@@ -14,3 +14,10 @@
 .cxx
 local.properties
 /.kotlin
+
+/.bundle/
+/vendor/bundle/
+/fastlane/report.xml
+/fastlane/README.md
+*.jks
+*.keystore

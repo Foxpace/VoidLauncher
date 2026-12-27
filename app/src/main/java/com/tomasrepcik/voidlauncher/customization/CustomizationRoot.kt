@@ -1,6 +1,10 @@
 package com.tomasrepcik.voidlauncher.customization
 
+import android.widget.Toast
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import com.tomasrepcik.voidlauncher.R
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -17,6 +21,8 @@ import com.tomasrepcik.voidlauncher.launcher.navigation.ScheduleListRoute
 import com.tomasrepcik.voidlauncher.launcher.navigation.ShortcutPickerRoute
 import com.tomasrepcik.voidlauncher.onboarding.NavigationTutorial
 import org.koin.androidx.compose.koinViewModel
+
+private const val PRIVACY_POLICY_URL = "https://tomasrepcik.dev/voidlauncher/privacy-policy"
 
 @Composable
 internal fun CustomizationRoot(
@@ -41,7 +47,9 @@ internal fun CustomizationRoot(
             },
         )
     }
-    LaunchedEffect(viewModel, navigator) {
+    val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
+    LaunchedEffect(viewModel, navigator, uriHandler, context) {
         viewModel.navigation.collect { destination ->
             when (destination) {
                 CustomizationNavigationEvent.Back -> navigator.goBack()
@@ -49,6 +57,13 @@ internal fun CustomizationRoot(
                     navigator.open(ShortcutPickerRoute(destination.slot))
                 }
                 CustomizationNavigationEvent.OpenSchedules -> navigator.open(ScheduleListRoute)
+                CustomizationNavigationEvent.OpenPrivacyPolicy -> {
+                    try {
+                        uriHandler.openUri(PRIVACY_POLICY_URL)
+                    } catch (_: IllegalArgumentException) {
+                        Toast.makeText(context, R.string.error_destination_unavailable, Toast.LENGTH_SHORT).show()
+                    }
+                }
                 CustomizationNavigationEvent.ShowNavigationTutorial -> {
                     showNavigationTutorial = true
                 }
@@ -63,6 +78,7 @@ internal fun CustomizationRoot(
             onBack = { viewModel.onAction(CustomizationAction.Back) },
             onEditShortcut = { viewModel.onAction(CustomizationAction.EditShortcut(it)) },
             onOpenSchedules = { viewModel.onAction(CustomizationAction.OpenSchedules) },
+            onOpenPrivacyPolicy = { viewModel.onAction(CustomizationAction.OpenPrivacyPolicy) },
             onShowNavigationTutorial = {
                 viewModel.onAction(CustomizationAction.ShowNavigationTutorial)
             },

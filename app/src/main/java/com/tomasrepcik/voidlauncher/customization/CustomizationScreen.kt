@@ -61,5 +61,6 @@ data class CustomizationActions(
     val onBack: () -> Unit,
     val onEditShortcut: (ShortcutSlot) -> Unit,
     val onOpenSchedules: () -> Unit,
+    val onOpenPrivacyPolicy: () -> Unit,
     val onShowNavigationTutorial: () -> Unit,
 )
