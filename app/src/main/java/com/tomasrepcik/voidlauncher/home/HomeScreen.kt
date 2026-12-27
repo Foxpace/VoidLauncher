@@ -238,10 +238,13 @@ private fun LandscapeHome(
             when {
                 state.query.isNotBlank() -> LandscapeSearchResults(state, actions)
                 state.homeApps.isNotEmpty() -> LazyVerticalGrid(
-                    columns = GridCells.Adaptive(100.dp),
+                    columns = GridCells.Adaptive(144.dp),
                     state = controller.gridState,
                     modifier = Modifier.fillMaxSize().testTag("home_primary_apps"),
-                    verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+                    verticalArrangement = Arrangement.spacedBy(
+                        space = if (keyboardVisible) 8.dp else 16.dp,
+                        alignment = Alignment.CenterVertically,
+                    ),
                 ) {
                     homeApps(state.homeApps, actions, controller) { app, row, events ->
                         LandscapeHomeApp(app, row, events)
