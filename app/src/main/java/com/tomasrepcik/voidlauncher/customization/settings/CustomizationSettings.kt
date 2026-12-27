@@ -32,7 +32,7 @@ internal fun ColumnScope.CustomizationSettings(
             .weight(1f)
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 20.dp, vertical = 12.dp)
+            .padding(vertical = 12.dp)
             .testTag("customization_root"),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {

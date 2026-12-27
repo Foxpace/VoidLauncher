@@ -175,6 +175,19 @@ private fun LandscapePreview(state: HomeUiState) {
 
 @PreviewTest
 @Preview(
+    name = "Landscape drawer",
+    widthDp = README_HEIGHT_DP,
+    heightDp = README_WIDTH_DP,
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+    showBackground = true,
+)
+@Composable
+fun LandscapeDrawer() {
+    ReadmeDrawer()
+}
+
+@PreviewTest
+@Preview(
     name = "README Drawer",
     widthDp = README_WIDTH_DP,
     heightDp = README_HEIGHT_DP,
@@ -288,6 +301,19 @@ fun ReadmeSchedule() {
             onAction = {},
         )
     }
+}
+
+@PreviewTest
+@Preview(
+    name = "Landscape settings",
+    widthDp = README_HEIGHT_DP,
+    heightDp = README_WIDTH_DP,
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+    showBackground = true,
+)
+@Composable
+fun LandscapeSettings() {
+    ReadmeCustomize()
 }
 
 @PreviewTest

@@ -35,6 +35,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.tomasrepcik.voidlauncher.R
 import com.tomasrepcik.voidlauncher.design.components.AppIcon
@@ -52,6 +53,7 @@ internal data class AppPicker(
     val rootTag: String,
     val onQueryChange: (String) -> Unit,
     val onBack: () -> Unit,
+    val landscapeSidePadding: Dp = 20.dp,
 )
 
 @Composable
@@ -94,7 +96,7 @@ private fun LandscapeAppPicker(
         modifier = Modifier
             .fillMaxSize()
             .safeDrawingPadding()
-            .padding(horizontal = 20.dp, vertical = if (keyboardVisible) 0.dp else 12.dp),
+            .padding(horizontal = picker.landscapeSidePadding, vertical = if (keyboardVisible) 0.dp else 12.dp),
         verticalArrangement = Arrangement.spacedBy(if (keyboardVisible) 2.dp else 8.dp),
     ) {
         if (!keyboardVisible) header(grid)

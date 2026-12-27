@@ -34,6 +34,8 @@ import com.tomasrepcik.voidlauncher.design.components.LauncherSearchField
 import com.tomasrepcik.voidlauncher.design.components.LauncherSearchOptions
 import com.tomasrepcik.voidlauncher.design.components.SwipeNavigationActions
 import com.tomasrepcik.voidlauncher.design.components.SwipeNavigationContainer
+import com.tomasrepcik.voidlauncher.design.theme.LandscapeSidePadding
+import com.tomasrepcik.voidlauncher.design.theme.screenSidePadding
 import kotlinx.coroutines.launch
 
 @Composable
@@ -47,6 +49,7 @@ fun AppDrawerScreen(
             query = state.query,
             isLoading = state.isLoading && state.apps.isEmpty(),
             rootTag = "drawer_root",
+            landscapeSidePadding = LandscapeSidePadding,
             searchTag = "drawer_search_field",
             onQueryChange = actions.onQueryChange,
             onBack = actions.onBack,
@@ -98,10 +101,7 @@ private fun PortraitDrawer(state: DrawerUiState, actions: AppDrawerActions) {
             modifier = Modifier.fillMaxSize(),
             actions = SwipeNavigationActions(onClose = actions.onBack),
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize(),
-            ) {
+            Column(Modifier.fillMaxSize().screenSidePadding(landscape = false)) {
                 AppDrawerHeader(actions)
                 AppDrawerContent(
                     state = state,
@@ -118,8 +118,7 @@ private fun AppDrawerHeader(actions: AppDrawerActions) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .statusBarsPadding()
-            .padding(start = 4.dp, end = 20.dp),
+            .statusBarsPadding(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = actions.onBack) {
@@ -156,7 +155,7 @@ private fun AppDrawerContent(
     Column(
         modifier = modifier
             .navigationBarsPadding()
-            .padding(horizontal = 18.dp, vertical = 12.dp),
+            .padding(vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         LauncherSearchField(
