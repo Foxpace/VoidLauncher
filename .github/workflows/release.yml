@@ -6,7 +6,7 @@ on:
     branches: [master]
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: voidlauncher-release
@@ -15,11 +15,12 @@ concurrency:
   queue: max
 
 jobs:
-  release:
+  build:
+    timeout-minutes: 20
     if: github.ref == 'refs/heads/master' && !github.event.deleted
-    environment: android-signing
     runs-on: ubuntu-latest
     outputs:
+      artifact_id: ${{ steps.unsigned.outputs.artifact-id }}
       version: ${{ steps.release.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -39,89 +40,157 @@ jobs:
           fi
 
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "apk=VoidLauncher-$version.apk" >> "$GITHUB_OUTPUT"
-          echo "aab=VoidLauncher-$version.aab" >> "$GITHUB_OUTPUT"
 
       - uses: ./.github/actions/setup-android
         if: steps.release.outputs.version
 
       - name: Build release APK and Android App Bundle
         if: steps.release.outputs.version
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
         run: |
           ./gradlew --no-daemon :app:assembleRelease :app:bundleRelease \
-            -PvoidLauncherVersionName=${{ steps.release.outputs.version }} \
+            -PvoidLauncherVersionName="$VERSION" \
             -PvoidLauncherVersionCode="$GITHUB_RUN_NUMBER"
           python3 store/google_play/audit.py
+          mkdir unsigned
+          cp app/build/outputs/apk/release/app-release-unsigned.apk unsigned/app.apk
+          cp app/build/outputs/bundle/release/app-release.aab unsigned/app.aab
 
-      - name: Sign and verify APK and Android App Bundle
+      - name: Store unsigned binaries
         if: steps.release.outputs.version
+        id: unsigned
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: unsigned-${{ github.run_attempt }}
+          path: unsigned/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+
+  sign:
+    timeout-minutes: 10
+    needs: build
+    if: needs.build.outputs.version
+    environment: android-signing
+    permissions: {}
+    runs-on: ubuntu-latest
+    outputs:
+      artifact_id: ${{ steps.signed.outputs.artifact-id }}
+      manifest: ${{ steps.sign.outputs.manifest }}
+    steps:
+      - name: Ensure Android signing tools are available
+        shell: bash
+        run: |
+          version=37.0.0
+          apksigner="$ANDROID_HOME/build-tools/$version/apksigner"
+          if [[ ! -x "$apksigner" ]]; then
+            tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+            if [[ -x "$tools/android" ]]; then
+              "$tools/android" --sdk="$ANDROID_HOME" sdk install "build-tools;$version"
+            else
+              "$tools/sdkmanager" --sdk_root="$ANDROID_HOME" "build-tools;$version"
+            fi
+          fi
+          "$apksigner" version
+          jarsigner -help > /dev/null
+          echo "APKSIGNER=$apksigner" >> "$GITHUB_ENV"
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact_id }}
+          digest-mismatch: error
+          path: unsigned
+
+      - name: Sign and verify Android binaries
+        id: sign
         shell: bash
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-          APK: ${{ steps.release.outputs.apk }}
-          AAB: ${{ steps.release.outputs.aab }}
+          VERSION: ${{ needs.build.outputs.version }}
         run: |
           set -u
           : "${KEYSTORE_BASE64:?Missing KEYSTORE_BASE64}" "${KEYSTORE_PASSWORD:?Missing KEYSTORE_PASSWORD}"
           : "${KEY_ALIAS:?Missing KEY_ALIAS}" "${KEY_PASSWORD:?Missing KEY_PASSWORD}"
+          [[ "$VERSION" =~ ^[0-9]+(\.[0-9]+){4}$ ]]
 
-          keystore=$(mktemp "$RUNNER_TEMP/voidlauncher.XXXXXXXX")
+          mkdir signed
+          keystore=$(mktemp "$RUNNER_TEMP/keystore.XXXXXXXX")
           trap 'rm -f "$keystore"' EXIT
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
-          apksigner sign --ks "$keystore" --ks-key-alias "$KEY_ALIAS" \
+          unset KEYSTORE_BASE64
+          output="signed/VoidLauncher-$VERSION"
+          "$APKSIGNER" sign --ks "$keystore" --ks-key-alias "$KEY_ALIAS" \
             --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD \
-            --out "$APK" app/build/outputs/apk/release/app-release-unsigned.apk
-          apksigner verify "$APK"
+            --out "$output.apk" "unsigned/app.apk"
+          "$APKSIGNER" verify "$output.apk"
 
           jarsigner -keystore "$keystore" -storepass:env KEYSTORE_PASSWORD \
-            -keypass:env KEY_PASSWORD -signedjar "$AAB" \
-            app/build/outputs/bundle/release/app-release.aab "$KEY_ALIAS"
+            -keypass:env KEY_PASSWORD -signedjar "$output.aab" "unsigned/app.aab" "$KEY_ALIAS"
           jarsigner -verify -strict -keystore "$keystore" -storepass:env KEYSTORE_PASSWORD \
-            "$AAB" "$KEY_ALIAS"
+            "$output.aab" "$KEY_ALIAS"
 
-      - name: Store signed APK and Android App Bundle
-        if: steps.release.outputs.version
+          cd signed
+          sha256sum *.apk *.aab > SHA256SUMS
+          echo "manifest=$(sha256sum SHA256SUMS | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: Store signed binaries
+        id: signed
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: VoidLauncher-${{ steps.release.outputs.version }}
+          name: VoidLauncher-${{ needs.build.outputs.version }}
           path: |
-            ${{ steps.release.outputs.apk }}
-            ${{ steps.release.outputs.aab }}
+            signed/*.apk
+            signed/*.aab
+            signed/SHA256SUMS
           if-no-files-found: error
           overwrite: true
           compression-level: 0
 
-      - name: Publish GitHub release
-        if: steps.release.outputs.version
+  publish:
+    timeout-minutes: 10
+    needs: [build, sign]
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.sign.outputs.artifact_id }}
+          digest-mismatch: error
+          path: ${{ runner.temp }}/signed
+
+      - name: Verify the signing job's checksums
+        working-directory: ${{ runner.temp }}/signed
         env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.release.outputs.version }}
-          APK: ${{ steps.release.outputs.apk }}
-          AAB: ${{ steps.release.outputs.aab }}
+          MANIFEST: ${{ needs.sign.outputs.manifest }}
         run: |
-          gh release create "v$VERSION" "$APK" "$AAB" --target "$GITHUB_SHA" \
+          echo "$MANIFEST  SHA256SUMS" | sha256sum --check --strict
+          sha256sum --check --strict SHA256SUMS
+
+      - name: Publish GitHub release
+        working-directory: ${{ runner.temp }}/signed
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          gh release create "v$VERSION" *.apk *.aab --target "$GITHUB_SHA" \
             --title "VoidLauncher $VERSION (build $GITHUB_RUN_NUMBER)" --generate-notes
 
   deploy:
-    needs: release
-    if: github.event_name == 'push' && needs.release.outputs.version
+    timeout-minutes: 20
+    needs: [build, sign, publish]
+    if: github.event_name == 'push'
     environment: google-play
-    permissions:
-      contents: read
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-
-      - name: Download the signed Android App Bundle
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ needs.release.outputs.version }}
-        run: gh release download "v$VERSION" --pattern "VoidLauncher-$VERSION.aab" --output "$RUNNER_TEMP/VoidLauncher.aab"
 
       - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1
         with:
@@ -132,8 +201,22 @@ jobs:
       - name: Prepare and validate the store listings
         run: python3 store/google_play/metadata.py
 
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.sign.outputs.artifact_id }}
+          digest-mismatch: error
+          path: ${{ runner.temp }}/signed
+
+      - name: Verify the signing job's checksums
+        working-directory: ${{ runner.temp }}/signed
+        env:
+          MANIFEST: ${{ needs.sign.outputs.manifest }}
+        run: |
+          echo "$MANIFEST  SHA256SUMS" | sha256sum --check --strict
+          sha256sum --check --strict SHA256SUMS
+
       - name: Upload the internal draft and store listings
         env:
           GOOGLE_PLAY_SERVICE_ACCOUNT_BASE64: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_BASE64 }}
-          AAB_PATH: ${{ runner.temp }}/VoidLauncher.aab
+          AAB_PATH: ${{ runner.temp }}/signed/VoidLauncher-${{ needs.build.outputs.version }}.aab
         run: bundle exec fastlane android internal
