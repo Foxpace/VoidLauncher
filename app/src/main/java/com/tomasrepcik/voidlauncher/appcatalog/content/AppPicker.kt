@@ -53,6 +53,8 @@ internal data class AppPicker(
     val onQueryChange: (String) -> Unit,
     val onBack: () -> Unit,
     val sidePadding: Dp = 20.dp,
+    val minColumnWidth: Dp = 148.dp,
+    val rowSpacing: Dp = 6.dp,
 )
 
 @Composable
@@ -127,11 +129,11 @@ private fun PickerResults(
         Text(stringResource(R.string.no_matching_apps), color = MaterialTheme.colorScheme.secondary)
     } else {
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(148.dp),
+            columns = GridCells.Adaptive(picker.minColumnWidth),
             state = grid,
             modifier = Modifier.fillMaxSize().testTag("picker_apps"),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(if (keyboardVisible) 12.dp else 6.dp),
+            verticalArrangement = Arrangement.spacedBy(if (keyboardVisible) 12.dp else picker.rowSpacing),
         ) {
             items(picker.apps, key = { "${it.key.packageName}:${it.key.activityName}" }) { app ->
                 appContent(app)

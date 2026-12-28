@@ -65,6 +65,7 @@ import com.tomasrepcik.voidlauncher.home.content.RenameAppDialog
 import com.tomasrepcik.voidlauncher.launcher.AppKey
 import com.tomasrepcik.voidlauncher.launcher.InstalledApp
 
+private const val LANDSCAPE_HOME_COLUMNS = 6
 private val BottomSwipeActivationZone = 96.dp
 private val BottomSwipeFocusThreshold = 24.dp
 
@@ -238,7 +239,7 @@ private fun LandscapeHome(
             when {
                 state.query.isNotBlank() -> LandscapeSearchResults(state, actions)
                 state.homeApps.isNotEmpty() -> LazyVerticalGrid(
-                    columns = GridCells.Adaptive(144.dp),
+                    columns = GridCells.Fixed(LANDSCAPE_HOME_COLUMNS),
                     state = controller.gridState,
                     modifier = Modifier.fillMaxSize().testTag("home_primary_apps"),
                     verticalArrangement = Arrangement.spacedBy(

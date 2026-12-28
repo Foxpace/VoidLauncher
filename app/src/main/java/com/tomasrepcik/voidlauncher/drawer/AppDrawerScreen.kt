@@ -68,6 +68,8 @@ private fun LandscapeDrawer(
             isLoading = state.isLoading && state.apps.isEmpty(),
             rootTag = "drawer_root",
             sidePadding = LandscapeSidePadding,
+            minColumnWidth = 184.dp,
+            rowSpacing = 12.dp,
             searchTag = "drawer_search_field",
             onQueryChange = actions.onQueryChange,
             onBack = actions.onBack,
