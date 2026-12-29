@@ -1,5 +1,6 @@
 package com.tomasrepcik.voidlauncher.customization.data
 
+import com.tomasrepcik.voidlauncher.launcher.action.TextAssistant
 import com.tomasrepcik.voidlauncher.launcher.error.AppOperation
 import com.tomasrepcik.voidlauncher.storage.launcher.LauncherRepository
 import com.tomasrepcik.voidlauncher.storage.launcher.LauncherStorage
@@ -23,6 +24,11 @@ class PreferencesRepository internal constructor(
     suspend fun setUseBackgroundColors(enabled: Boolean) =
         writeToStorage(AppOperation.UPDATE_PREFERENCES) {
             storage.setUseBackgroundColors(enabled)
+        }
+
+    suspend fun setDefaultAssistant(assistant: TextAssistant?) =
+        writeToStorage(AppOperation.UPDATE_PREFERENCES) {
+            storage.setDefaultAssistant(assistant)
         }
 
     suspend fun markNavigationTutorialSeen() = writeToStorage(AppOperation.UPDATE_PREFERENCES) {

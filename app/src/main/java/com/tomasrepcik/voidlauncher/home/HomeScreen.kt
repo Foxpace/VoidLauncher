@@ -51,13 +51,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toOffset
 import androidx.compose.ui.zIndex
 import com.tomasrepcik.voidlauncher.R
+import com.tomasrepcik.voidlauncher.appcatalog.search.SearchTarget
 import com.tomasrepcik.voidlauncher.appearance.HomeAppearanceState
 import com.tomasrepcik.voidlauncher.appearance.HomeBackgroundContainer
+import com.tomasrepcik.voidlauncher.design.components.AssistantPickerDialog
 import com.tomasrepcik.voidlauncher.design.components.SwipeNavigationActions
 import com.tomasrepcik.voidlauncher.design.components.SwipeNavigationConfig
 import com.tomasrepcik.voidlauncher.design.components.SwipeNavigationContainer
 import com.tomasrepcik.voidlauncher.design.isLandscape
-import com.tomasrepcik.voidlauncher.home.content.AssistantPickerDialog
 import com.tomasrepcik.voidlauncher.home.content.KeyboardSearchActions
 import com.tomasrepcik.voidlauncher.home.content.LandscapeHomeEmptyState
 import com.tomasrepcik.voidlauncher.home.content.PortraitHomeEmptyState
@@ -128,8 +129,13 @@ fun HomeScreen(
                 actions = screenActions,
                 controller = controller,
                 onChooseAssistant = {
-                    dismissSearch()
-                    isAssistantPickerVisible = true
+                    val assistant = state.defaultAssistant
+                    if (assistant == null) {
+                        dismissSearch()
+                        isAssistantPickerVisible = true
+                    } else {
+                        screenActions.onSearch(SearchTarget.Assistant(assistant))
+                    }
                 },
             )
         }
@@ -137,9 +143,9 @@ fun HomeScreen(
         if (isAssistantPickerVisible) {
             AssistantPickerDialog(
                 onDismiss = { isAssistantPickerVisible = false },
-                onSelect = { target ->
+                onSelect = { assistant ->
                     isAssistantPickerVisible = false
-                    screenActions.onSearch(target)
+                    screenActions.onSearch(SearchTarget.Assistant(assistant))
                 },
             )
         }

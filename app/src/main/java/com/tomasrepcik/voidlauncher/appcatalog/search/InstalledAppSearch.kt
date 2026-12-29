@@ -16,14 +16,12 @@ private const val PREFIX_LENGTH_PENALTY = 0.01
 private const val CONTAINS_MATCH_SCORE = 0.82
 private const val TOKEN_PREFIX_MATCH_SCORE = 0.76
 
-enum class SearchTarget {
-    BestMatch,
-    Browser,
-    PlayStore,
-    Maps,
-    ChatGpt,
-    Claude,
-    Gemini,
+sealed interface SearchTarget {
+    data object BestMatch : SearchTarget
+    data object Browser : SearchTarget
+    data object PlayStore : SearchTarget
+    data object Maps : SearchTarget
+    data class Assistant(val assistant: TextAssistant) : SearchTarget
 }
 
 class InstalledAppSearch {
@@ -61,9 +59,7 @@ class InstalledAppSearch {
             SearchTarget.Browser -> LauncherAction.OpenWebSearch(trimmedQuery)
             SearchTarget.PlayStore -> LauncherAction.OpenPlayStoreSearch(trimmedQuery)
             SearchTarget.Maps -> LauncherAction.OpenMapsSearch(trimmedQuery)
-            SearchTarget.ChatGpt -> LauncherAction.AskAssistant(TextAssistant.ChatGpt, trimmedQuery)
-            SearchTarget.Claude -> LauncherAction.AskAssistant(TextAssistant.Claude, trimmedQuery)
-            SearchTarget.Gemini -> LauncherAction.AskAssistant(TextAssistant.Gemini, trimmedQuery)
+            is SearchTarget.Assistant -> LauncherAction.AskAssistant(target.assistant, trimmedQuery)
         }
     }
 

@@ -1,5 +1,7 @@
 package com.tomasrepcik.voidlauncher.launcher
 
+import com.tomasrepcik.voidlauncher.launcher.action.TextAssistant
+
 data class AppKey(
     val packageName: String,
     val activityName: String,
@@ -16,6 +18,7 @@ data class LauncherPreferences(
     val hasSeenNavigationTutorial: Boolean = false,
     val homeBackgroundUri: String? = null,
     val useBackgroundColors: Boolean = false,
+    val defaultAssistant: TextAssistant? = null,
 )
 
 internal fun LauncherPreferences.withHomeBackground(uri: String?): LauncherPreferences = copy(

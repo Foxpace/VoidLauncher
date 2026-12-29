@@ -333,6 +333,7 @@ fun ReadmeCustomize() {
             appearanceActions = HomeAppearanceActions(),
             actions = CustomizationActions(
                 onBack = {},
+                onSetDefaultAssistant = {},
                 onEditShortcut = {},
                 onOpenSchedules = {},
                 onOpenPrivacyPolicy = {},

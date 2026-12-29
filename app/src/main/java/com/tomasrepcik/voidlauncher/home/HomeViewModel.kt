@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tomasrepcik.voidlauncher.appcatalog.action.AppSelectionAction
 import com.tomasrepcik.voidlauncher.appcatalog.action.HandleAppSelection
+import com.tomasrepcik.voidlauncher.customization.data.PreferencesRepository
 import com.tomasrepcik.voidlauncher.home.data.HomeAppsRepository
 import com.tomasrepcik.voidlauncher.appcatalog.data.InstalledAppsRepository
 import com.tomasrepcik.voidlauncher.storage.launcher.RepositoryWriteResult
@@ -38,6 +39,7 @@ import kotlin.time.Duration.Companion.milliseconds
 class HomeViewModel(
     installedApps: InstalledAppsRepository,
     private val homeApps: HomeAppsRepository,
+    preferences: PreferencesRepository,
     shortcuts: ShortcutRepository,
     schedules: ScheduleRepository,
     private val installedAppSearch: InstalledAppSearch,
@@ -71,7 +73,8 @@ class HomeViewModel(
         query,
         repositoryData,
         currentTime,
-    ) { currentQuery, data, now ->
+        preferences.preferences,
+    ) { currentQuery, data, now, settings ->
         val installed = data.installedApps
         val pinned = data.homeApps
         val currentShortcuts = data.shortcuts
@@ -87,6 +90,7 @@ class HomeViewModel(
         )
         HomeUiState(
             query = currentQuery,
+            defaultAssistant = settings?.defaultAssistant,
             homeApps = scheduledApps.apps,
             homeAppKeys = pinned.keys,
             shortcuts = currentShortcuts.sortedBy { it.slot.ordinal },

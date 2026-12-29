@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material3.ElevatedCard
@@ -21,6 +22,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.tomasrepcik.voidlauncher.R
+import com.tomasrepcik.voidlauncher.design.components.displayName
+import com.tomasrepcik.voidlauncher.launcher.action.TextAssistant
 
 @Composable
 internal fun ScheduleSettings(onOpenSchedules: () -> Unit) {
@@ -33,6 +36,20 @@ internal fun ScheduleSettings(onOpenSchedules: () -> Unit) {
             testTag = "open_schedules_button",
         ),
         onClick = onOpenSchedules,
+    )
+}
+
+@Composable
+internal fun AssistantSettings(assistant: TextAssistant?, onClick: () -> Unit) {
+    SettingsLinkSection(
+        content = SettingsLinkContent(
+            sectionTitle = stringResource(R.string.home_search),
+            title = stringResource(R.string.default_ai_assistant),
+            summary = assistant?.displayName() ?: stringResource(R.string.ask_every_time),
+            icon = Icons.Outlined.AutoAwesome,
+            testTag = "default_assistant_button",
+        ),
+        onClick = onClick,
     )
 }
 

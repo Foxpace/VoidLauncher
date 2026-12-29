@@ -13,6 +13,10 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -32,6 +36,7 @@ import com.tomasrepcik.voidlauncher.drawer.AppDrawerScreen
 import com.tomasrepcik.voidlauncher.drawer.DrawerUiState
 import com.tomasrepcik.voidlauncher.launcher.InstalledApp
 import com.tomasrepcik.voidlauncher.launcher.ShortcutSlot
+import com.tomasrepcik.voidlauncher.launcher.action.TextAssistant
 import com.tomasrepcik.voidlauncher.testing.installedApp
 import com.tomasrepcik.voidlauncher.testing.resolvedShortcut
 import org.junit.Assert.assertEquals
@@ -65,21 +70,63 @@ class HomeScreenRobotTest {
         // GIVEN
         val robot = HomeRobot(composeRule)
         robot.launch()
-        val targets = listOf(SearchTarget.ChatGpt, SearchTarget.Claude, SearchTarget.Gemini)
 
-        targets.forEach { target ->
+        TextAssistant.entries.forEach { assistant ->
             robot.enterSearch("Explain this")
 
             // WHEN
-            robot.openAssistantPickerFromKeyboard()
+            robot.tapKeyboardAssistant()
             robot.assertAssistantPickerVisible()
             robot.assertSearchUnfocused()
-            robot.chooseAssistant(target)
+            robot.chooseAssistant(assistant)
 
             // THEN
-            assertEquals(target, robot.lastSearchTarget)
+            assertEquals(SearchTarget.Assistant(assistant), robot.searchTargets.last())
             robot.assertSearchUnfocused()
         }
+    }
+
+    @Test
+    fun givenDefaultAssistant_whenAiIsTappedTwice_thenBothPromptsSkipThePicker() {
+        // GIVEN
+        val robot = HomeRobot(composeRule, defaultAssistant = TextAssistant.Gemini)
+        robot.launch()
+        robot.enterSearch("First prompt")
+
+        // WHEN
+        robot.tapKeyboardAssistant()
+        robot.enterSearch("Second prompt")
+        composeRule.onNodeWithTag("home_assistant_button").performClick()
+
+        // THEN
+        robot.assertSearchUnfocused()
+        assertEquals(List(2) { SearchTarget.Assistant(TextAssistant.Gemini) }, robot.searchTargets)
+        composeRule.onNodeWithText("Choose AI assistant").assertDoesNotExist()
+    }
+
+    @Test
+    fun givenLongDrawer_whenLetterIsTapped_thenTheSectionAppearsWithinOneFrame() {
+        assertLetterJump(Modifier)
+    }
+
+    @Test
+    fun givenLandscapeDrawer_whenLetterIsTapped_thenTheSectionAppearsWithinOneFrame() {
+        assertLetterJump(Modifier.height(300.dp))
+    }
+
+    private fun assertLetterJump(window: Modifier) {
+        // GIVEN
+        val robot = DrawerRobot(composeRule)
+        robot.launch(apps = List(180) { installedApp("App $it") } + installedApp("Zoom"), window = window)
+        composeRule.waitForIdle()
+        composeRule.mainClock.autoAdvance = false
+
+        // WHEN
+        composeRule.onNode(hasText("Z") and hasAnyAncestor(hasTestTag("drawer_alphabet_rail"))).performClick()
+        composeRule.mainClock.advanceTimeByFrame()
+
+        // THEN
+        composeRule.onNodeWithText("Zoom").assertIsDisplayed()
     }
 
     @Test
@@ -298,6 +345,7 @@ class LandscapeHomeTest {
 
 private class HomeRobot(
     private val composeRule: androidx.compose.ui.test.junit4.ComposeContentTestRule,
+    private val defaultAssistant: TextAssistant? = null,
 ) {
     var reorder: Pair<Int, Int>? = null
         private set
@@ -305,8 +353,7 @@ private class HomeRobot(
         private set
     var scheduleOpenRequests = 0
         private set
-    var lastSearchTarget: SearchTarget? = null
-        private set
+    val searchTargets = mutableListOf<SearchTarget>()
     var browserSearchRequests = 0
         private set
     var openedAppLabel: String? = null
@@ -333,6 +380,7 @@ private class HomeRobot(
                     HomeScreen(
                         state = HomeUiState(
                             query = query,
+                            defaultAssistant = defaultAssistant,
                             homeApps = homeApps,
                             homeAppKeys = homeApps.mapTo(mutableSetOf()) { it.key },
                             searchSuggestions = suggestedApps.filter { app ->
@@ -349,7 +397,7 @@ private class HomeRobot(
                         actions = HomeActions(
                             onQueryChange = { query = it },
                             onSearch = { target ->
-                                lastSearchTarget = target
+                                searchTargets += target
                                 query = ""
                                 if (target == SearchTarget.Browser) browserSearchRequests += 1
                             },
@@ -384,22 +432,24 @@ private class HomeRobot(
     }
 
     fun enterSearch(text: String) {
-        composeRule.onNodeWithTag("home_search_field").performTextInput(text)
+        composeRule.onNodeWithTag("home_search_field").performClick().performTextInput(text)
     }
 
     fun assertSearchUnfocused() {
         composeRule.onNodeWithTag("home_search_field").assertIsNotFocused()
     }
 
-    fun openAssistantPickerFromKeyboard() {
-        composeRule.onNodeWithTag("home_keyboard_assistant_button").performClick()
+    fun tapKeyboardAssistant() {
+        val button = composeRule.onNodeWithTag("home_keyboard_assistant_button")
+        composeRule.waitUntil(timeoutMillis = 5_000) { button.isDisplayed() }
+        button.performClick()
     }
 
     fun assertAssistantPickerVisible() {
         composeRule.onNodeWithText("Choose AI assistant").assertIsDisplayed()
     }
 
-    fun chooseAssistant(target: SearchTarget) {
+    fun chooseAssistant(target: TextAssistant) {
         composeRule.onNodeWithTag("home_assistant_$target").performClick()
     }
 
@@ -458,42 +508,42 @@ private class DrawerRobot(
     var openedAppLabel: String? = null
         private set
 
-    fun launch() {
+    fun launch(
+        apps: List<InstalledApp> = listOf(installedApp("Camera"), installedApp("Chrome"), installedApp("Signal")),
+        window: Modifier = Modifier,
+    ) {
         composeRule.setContent {
             VoidLauncherTheme {
-                val apps = listOf(
-                    installedApp("Camera"),
-                    installedApp("Chrome"),
-                    installedApp("Signal"),
-                )
                 var query by remember { mutableStateOf("") }
                 val visibleApps = apps.filter { app ->
                     app.label.contains(query, ignoreCase = true)
                 }
-                AppDrawerScreen(
-                    state = DrawerUiState(
-                        query = query,
-                        apps = visibleApps,
-                        sectionLetters = visibleApps.associate { app ->
-                            app.key to app.label.first()
-                        },
-                        alphabetIndex = visibleApps
-                            .map { app -> app.label.first() }
-                            .distinct()
-                            .associateWith { letter ->
-                                visibleApps.indexOfFirst { app -> app.label.first() == letter }
+                Box(window) {
+                    AppDrawerScreen(
+                        state = DrawerUiState(
+                            query = query,
+                            apps = visibleApps,
+                            sectionLetters = visibleApps.associate { app ->
+                                app.key to app.label.first()
                             },
-                    ),
-                    actions = AppDrawerActions(
-                        onBack = {},
-                        onOpenSettings = {},
-                        onQueryChange = { query = it },
-                        onAppClicked = { openedAppLabel = it.label },
-                        onAddHomeApp = {},
-                        onRemoveHomeApp = {},
-                        onUninstallApp = {},
-                    ),
-                )
+                            alphabetIndex = visibleApps
+                                .map { app -> app.label.first() }
+                                .distinct()
+                                .associateWith { letter ->
+                                    visibleApps.indexOfFirst { app -> app.label.first() == letter }
+                                },
+                        ),
+                        actions = AppDrawerActions(
+                            onBack = {},
+                            onOpenSettings = {},
+                            onQueryChange = { query = it },
+                            onAppClicked = { openedAppLabel = it.label },
+                            onAddHomeApp = {},
+                            onRemoveHomeApp = {},
+                            onUninstallApp = {},
+                        ),
+                    )
+                }
             }
         }
     }

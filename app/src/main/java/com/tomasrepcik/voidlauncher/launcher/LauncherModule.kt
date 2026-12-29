@@ -140,6 +140,7 @@ val launcherModule = module {
             installedApps = get(),
             homeApps = get(),
             shortcuts = get(),
+            preferences = get(),
             schedules = get(),
             installedAppSearch = get(),
             handleAppSelection = get(),
@@ -155,7 +156,7 @@ val launcherModule = module {
             handleAppSelection = get(),
         )
     }
-    viewModel { CustomizationViewModel(shortcuts = get()) }
+    viewModel { CustomizationViewModel(shortcuts = get(), preferences = get()) }
     viewModel { (slot: ShortcutSlot) ->
         ShortcutPickerViewModel(
             slot = slot,

@@ -6,13 +6,16 @@ import com.tomasrepcik.voidlauncher.launcher.ShortcutSlot
 import com.tomasrepcik.voidlauncher.shortcuts.data.ShortcutRepository
 import com.tomasrepcik.voidlauncher.appcatalog.search.InstalledAppSearch
 import com.tomasrepcik.voidlauncher.testing.MainDispatcherRule
+import com.tomasrepcik.voidlauncher.testing.PlannedRepositoryFailures
 import com.tomasrepcik.voidlauncher.testing.installedApp
 import com.tomasrepcik.voidlauncher.testing.launcherRepository
 import com.tomasrepcik.voidlauncher.testing.installedAppsRepository
+import com.tomasrepcik.voidlauncher.testing.preferencesRepository
 import com.tomasrepcik.voidlauncher.testing.readyState
 import com.tomasrepcik.voidlauncher.testing.shortcutRepository
 import com.tomasrepcik.voidlauncher.testing.startCollecting
 import com.tomasrepcik.voidlauncher.launcher.LauncherRootAction
+import com.tomasrepcik.voidlauncher.launcher.action.TextAssistant
 import com.tomasrepcik.voidlauncher.shortcuts.picker.ShortcutPickerViewModel
 import com.tomasrepcik.voidlauncher.shortcuts.picker.ShortcutPickerAction
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -55,12 +58,56 @@ class CustomizationViewModelTest {
         }
 
     @Test
+    fun givenCustomization_whenAssistantIsChosenThenCleared_thenThePreferenceIsUpdated() =
+        runTest(mainDispatcherRule.dispatcher) {
+            // GIVEN
+            val repository = launcherRepository()
+            val subject = CustomizationViewModel(repository.shortcutRepository(), repository.preferencesRepository())
+            startCollecting(subject.uiState)
+            advanceUntilIdle()
+
+            // WHEN
+            subject.onAction(CustomizationAction.SetDefaultAssistant(TextAssistant.Claude))
+            advanceUntilIdle()
+
+            // THEN
+            assertThat(subject.uiState.value.defaultAssistant).isEqualTo(TextAssistant.Claude)
+            val preferences = repository.readyState().launcher.preferences
+            assertThat(preferences.defaultAssistant).isEqualTo(TextAssistant.Claude)
+
+            // WHEN
+            subject.onAction(CustomizationAction.SetDefaultAssistant(null))
+            advanceUntilIdle()
+
+            // THEN
+            assertThat(subject.uiState.value.defaultAssistant).isNull()
+        }
+
+    @Test
+    fun givenStorageFailure_whenAssistantIsChosen_thenTheErrorIsReportedAndTheChoiceIsUnchanged() =
+        runTest(mainDispatcherRule.dispatcher) {
+            // GIVEN
+            val repository = launcherRepository(failures = PlannedRepositoryFailures(writeCount = 1))
+            val subject = CustomizationViewModel(repository.shortcutRepository(), repository.preferencesRepository())
+            startCollecting(subject.uiState)
+            advanceUntilIdle()
+
+            // WHEN
+            subject.onAction(CustomizationAction.SetDefaultAssistant(TextAssistant.ChatGpt))
+            advanceUntilIdle()
+
+            // THEN
+            assertThat(subject.rootActions.first()).isInstanceOf(LauncherRootAction.ShowError::class.java)
+            assertThat(subject.uiState.value.defaultAssistant).isNull()
+        }
+
+    @Test
     fun givenCustomizationNavigationActions_whenSent_thenRootDecisionsAreExposedInOrder() =
         runTest(mainDispatcherRule.dispatcher) {
             // GIVEN
             val repository = launcherRepository()
             advanceUntilIdle()
-            val subject = CustomizationViewModel(repository.shortcutRepository())
+            val subject = CustomizationViewModel(repository.shortcutRepository(), repository.preferencesRepository())
             val navigation = async { subject.navigation.take(5).toList() }
 
             // WHEN
@@ -87,7 +134,7 @@ class CustomizationViewModelTest {
             // GIVEN
             val repository = launcherRepository()
             advanceUntilIdle()
-            val subject = CustomizationViewModel(repository.shortcutRepository())
+            val subject = CustomizationViewModel(repository.shortcutRepository(), repository.preferencesRepository())
             startCollecting(subject.uiState)
 
             // WHEN

@@ -22,7 +22,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,7 +32,6 @@ import com.tomasrepcik.voidlauncher.appcatalog.content.InstalledAppActionMenu
 import com.tomasrepcik.voidlauncher.appcatalog.content.InstalledAppMenuActions
 import com.tomasrepcik.voidlauncher.design.components.AppIcon
 import com.tomasrepcik.voidlauncher.launcher.InstalledApp
-import kotlinx.coroutines.launch
 
 @Composable
 internal fun DrawerAppBrowser(
@@ -42,7 +40,6 @@ internal fun DrawerAppBrowser(
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
-    val scope = rememberCoroutineScope()
 
     Row(
         modifier = modifier,
@@ -83,7 +80,7 @@ internal fun DrawerAppBrowser(
                 letters = state.alphabetIndex.keys.toList(),
                 onLetterClick = { letter ->
                     state.alphabetIndex[letter]?.let { position ->
-                        scope.launch { listState.animateScrollToItem(position) }
+                        listState.requestScrollToItem(position)
                     }
                 },
             )

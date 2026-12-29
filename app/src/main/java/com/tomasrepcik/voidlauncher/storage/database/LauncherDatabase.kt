@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
 import com.tomasrepcik.voidlauncher.appcatalog.data.InstalledAppDao
 import com.tomasrepcik.voidlauncher.appcatalog.data.InstalledAppEntity
 import com.tomasrepcik.voidlauncher.customization.data.LauncherPreferencesEntity
@@ -40,8 +41,13 @@ internal fun openLauncherDatabase(context: Context): LauncherDatabase =
         LauncherDatabase::class.java,
         LAUNCHER_DATABASE_NAME,
     )
+        .addMigrations(migration7To8)
         .fallbackToDestructiveMigration(dropAllTables = true)
         .build()
 
-internal const val LAUNCHER_DATABASE_VERSION = 7
+private val migration7To8 = Migration(7, 8) { database ->
+    database.execSQL("ALTER TABLE launcher_preferences ADD COLUMN defaultAssistantPackage TEXT")
+}
+
+internal const val LAUNCHER_DATABASE_VERSION = 8
 internal const val LAUNCHER_DATABASE_NAME = "void-launcher.db"
