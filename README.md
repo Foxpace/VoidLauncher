@@ -43,7 +43,7 @@ The launcher asks for no internet permission, account, or cloud service. See the
 
 - Keeps a small, reorderable Home list
 - Searches installed apps or hands a query to the browser, Play Store, or Maps
-- Sends text to ChatGPT, Claude, or Gemini from the AI menu
+- Sends text to ChatGPT, Claude, or Gemini with the AI button
 - Filters the full drawer and jumps by letter
 - Renames, adds, removes, or uninstalls apps from launcher menus
 - Assigns two bottom shortcuts to Contacts, Camera, or another app
@@ -51,7 +51,9 @@ The launcher asks for no internet permission, account, or cloud service. See the
 - Schedules different Home lists, including overnight and all-day ranges
 - Explains its gestures and shortcuts in a replayable tutorial
 
-Type a prompt in the Home search field, tap **AI**, and choose an assistant. VoidLauncher tries to share the text with its Android app. If the app cannot receive it, the prompt is copied and the assistant website opens so you can paste it. Opening a destination clears the search field and dismisses the keyboard.
+Type a prompt in the Home search field and tap **AI**. To skip the picker, go to **Customize launcher → Home search → Default AI assistant** and choose ChatGPT, Claude, or Gemini. Select **Ask every time** to bring the picker back.
+
+VoidLauncher tries to share the text with its Android app. If the app cannot receive it, the prompt is copied and the assistant website opens so you can paste it. Opening a destination clears the search field and dismisses the keyboard.
 
 ## How it is built
 

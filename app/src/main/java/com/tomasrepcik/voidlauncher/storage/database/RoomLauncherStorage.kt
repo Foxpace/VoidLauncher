@@ -10,6 +10,7 @@ import com.tomasrepcik.voidlauncher.launcher.InstalledApp
 import com.tomasrepcik.voidlauncher.launcher.LauncherPreferences
 import com.tomasrepcik.voidlauncher.launcher.ShortcutSelection
 import com.tomasrepcik.voidlauncher.launcher.ShortcutSlot
+import com.tomasrepcik.voidlauncher.launcher.action.TextAssistant
 import com.tomasrepcik.voidlauncher.launcher.withBackgroundColorsEnabled
 import com.tomasrepcik.voidlauncher.launcher.withHomeBackground
 import com.tomasrepcik.voidlauncher.launcher.withNavigationTutorialSeen
@@ -123,6 +124,10 @@ internal class RoomLauncherStorage(
         current.withBackgroundColorsEnabled(enabled)
     }
 
+    override suspend fun setDefaultAssistant(assistant: TextAssistant?) = updatePreferences { current ->
+        current.copy(defaultAssistant = assistant)
+    }
+
     override suspend fun markNavigationTutorialSeen() = updatePreferences { current ->
         current.withNavigationTutorialSeen()
     }
@@ -143,7 +148,9 @@ internal class RoomLauncherStorage(
     private suspend fun updatePreferences(
         update: (LauncherPreferences) -> LauncherPreferences,
     ) = storageCall {
-        val current = preferencesDao.get()?.model ?: LauncherPreferences()
-        preferencesDao.upsert(update(current).entity)
+        database.withTransaction {
+            val current = preferencesDao.get()?.model ?: LauncherPreferences()
+            preferencesDao.upsert(update(current).entity)
+        }
     }
 }

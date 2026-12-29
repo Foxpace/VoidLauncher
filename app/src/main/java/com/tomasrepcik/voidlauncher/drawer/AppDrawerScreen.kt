@@ -21,7 +21,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -40,7 +39,6 @@ import com.tomasrepcik.voidlauncher.design.isLandscape
 import com.tomasrepcik.voidlauncher.design.theme.LandscapeSidePadding
 import com.tomasrepcik.voidlauncher.design.theme.PortraitSidePadding
 import com.tomasrepcik.voidlauncher.design.theme.screenSidePadding
-import kotlinx.coroutines.launch
 
 @Composable
 fun AppDrawerScreen(
@@ -86,7 +84,6 @@ private fun LandscapeDrawer(
 
 @Composable
 private fun LandscapeDrawerHeader(state: DrawerUiState, grid: LazyGridState) {
-    val scope = rememberCoroutineScope()
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = stringResource(R.string.all_apps),
@@ -101,7 +98,7 @@ private fun LandscapeDrawerHeader(state: DrawerUiState, grid: LazyGridState) {
                         style = MaterialTheme.typography.labelLarge,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.weight(1f).clickable {
-                            scope.launch { grid.animateScrollToItem(index) }
+                            grid.requestScrollToItem(index)
                         }.padding(vertical = 8.dp),
                     )
                 }

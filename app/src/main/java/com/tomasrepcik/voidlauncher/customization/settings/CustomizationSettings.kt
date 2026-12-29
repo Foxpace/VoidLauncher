@@ -8,6 +8,10 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -18,6 +22,8 @@ import com.tomasrepcik.voidlauncher.appearance.HomeAppearanceSettings
 import com.tomasrepcik.voidlauncher.appearance.HomeAppearanceState
 import com.tomasrepcik.voidlauncher.customization.CustomizationActions
 import com.tomasrepcik.voidlauncher.customization.CustomizationUiState
+import com.tomasrepcik.voidlauncher.design.components.AssistantPickerDialog
+import com.tomasrepcik.voidlauncher.launcher.action.TextAssistant
 
 @Composable
 internal fun ColumnScope.CustomizationSettings(
@@ -27,6 +33,19 @@ internal fun ColumnScope.CustomizationSettings(
     actions: CustomizationActions,
     onOpenLicenses: () -> Unit,
 ) {
+    var showAssistantPicker by rememberSaveable { mutableStateOf(false) }
+    if (showAssistantPicker) {
+        fun select(assistant: TextAssistant?) {
+            showAssistantPicker = false
+            actions.onSetDefaultAssistant(assistant)
+        }
+        AssistantPickerDialog(
+            onDismiss = { showAssistantPicker = false },
+            onSelect = ::select,
+            onAskEveryTime = { select(null) },
+        )
+    }
+
     LazyColumn(
         modifier = Modifier
             .weight(1f)
@@ -53,6 +72,9 @@ internal fun ColumnScope.CustomizationSettings(
         }
         item {
             ScheduleSettings(onOpenSchedules = actions.onOpenSchedules)
+        }
+        item {
+            AssistantSettings(state.defaultAssistant) { showAssistantPicker = true }
         }
         item {
             HelpSettings(onShowNavigationTutorial = actions.onShowNavigationTutorial)

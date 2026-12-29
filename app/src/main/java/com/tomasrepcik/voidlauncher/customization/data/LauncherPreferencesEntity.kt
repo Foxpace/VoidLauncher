@@ -11,6 +11,7 @@ data class LauncherPreferencesEntity(
     val hasSeenNavigationTutorial: Boolean = false,
     val homeBackgroundUri: String? = null,
     val useBackgroundColors: Boolean = false,
+    val defaultAssistantPackage: String? = null,
 )
 
 private const val LEGACY_HOME_APP_COUNT = 8

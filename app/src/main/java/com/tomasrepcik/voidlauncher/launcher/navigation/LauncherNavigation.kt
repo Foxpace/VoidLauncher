@@ -66,6 +66,7 @@ internal fun LauncherNavigation(
             }
             entry<CustomizationRoute> {
                 CustomizationRoot(
+                    snackbarHostState = snackbarHostState,
                     navigator = navigator,
                     appearanceViewModel = appearanceViewModel,
                 )

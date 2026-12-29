@@ -130,13 +130,9 @@ class InstalledAppSearchScenarioTest {
     fun givenAssistantPrompt_whenResolved_thenSelectedAssistantReceivesTrimmedOriginalText() {
         // GIVEN
         val prompt = "  Explain Čas & Počasie?\nKeep punctuation + emoji ☀️  "
-        val assistants = listOf(
-            SearchTarget.ChatGpt to TextAssistant.ChatGpt,
-            SearchTarget.Claude to TextAssistant.Claude,
-            SearchTarget.Gemini to TextAssistant.Gemini,
-        )
 
-        assistants.forEach { (target, assistant) ->
+        TextAssistant.entries.forEach { assistant ->
+            val target = SearchTarget.Assistant(assistant)
             // WHEN
             val action = search.resolve(target, prompt, apps)
 

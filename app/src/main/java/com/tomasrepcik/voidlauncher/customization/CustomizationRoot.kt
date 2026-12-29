@@ -1,6 +1,7 @@
 package com.tomasrepcik.voidlauncher.customization
 
 import android.widget.Toast
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -19,6 +20,7 @@ import com.tomasrepcik.voidlauncher.appearance.rememberSystemImageSelector
 import com.tomasrepcik.voidlauncher.launcher.navigation.LauncherNavigator
 import com.tomasrepcik.voidlauncher.launcher.navigation.ScheduleListRoute
 import com.tomasrepcik.voidlauncher.launcher.navigation.ShortcutPickerRoute
+import com.tomasrepcik.voidlauncher.launcher.root.HandleRootActions
 import com.tomasrepcik.voidlauncher.onboarding.NavigationTutorial
 import org.koin.androidx.compose.koinViewModel
 
@@ -27,9 +29,11 @@ private const val PRIVACY_POLICY_URL = "https://tomasrepcik.dev/voidlauncher/pri
 @Composable
 internal fun CustomizationRoot(
     navigator: LauncherNavigator,
+    snackbarHostState: SnackbarHostState,
     appearanceViewModel: HomeAppearanceViewModel,
     viewModel: CustomizationViewModel = koinViewModel(),
 ) {
+    HandleRootActions(viewModel.rootActions, snackbarHostState)
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val appearance by appearanceViewModel.state.collectAsStateWithLifecycle()
     var showNavigationTutorial by rememberSaveable { mutableStateOf(false) }
@@ -76,6 +80,7 @@ internal fun CustomizationRoot(
         appearanceActions = appearanceActions,
         actions = CustomizationActions(
             onBack = { viewModel.onAction(CustomizationAction.Back) },
+            onSetDefaultAssistant = { viewModel.onAction(CustomizationAction.SetDefaultAssistant(it)) },
             onEditShortcut = { viewModel.onAction(CustomizationAction.EditShortcut(it)) },
             onOpenSchedules = { viewModel.onAction(CustomizationAction.OpenSchedules) },
             onOpenPrivacyPolicy = { viewModel.onAction(CustomizationAction.OpenPrivacyPolicy) },

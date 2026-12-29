@@ -24,6 +24,7 @@ import com.tomasrepcik.voidlauncher.design.theme.LandscapeSidePadding
 import com.tomasrepcik.voidlauncher.design.theme.PortraitSidePadding
 import com.tomasrepcik.voidlauncher.design.theme.screenSidePadding
 import com.tomasrepcik.voidlauncher.launcher.ShortcutSlot
+import com.tomasrepcik.voidlauncher.launcher.action.TextAssistant
 
 @Composable
 fun CustomizationScreen(
@@ -67,6 +68,7 @@ fun CustomizationScreen(
 
 data class CustomizationActions(
     val onBack: () -> Unit,
+    val onSetDefaultAssistant: (TextAssistant?) -> Unit,
     val onEditShortcut: (ShortcutSlot) -> Unit,
     val onOpenSchedules: () -> Unit,
     val onOpenPrivacyPolicy: () -> Unit,

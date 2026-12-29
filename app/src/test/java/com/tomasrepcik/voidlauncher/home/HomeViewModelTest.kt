@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import com.tomasrepcik.voidlauncher.appcatalog.action.HandleAppSelection
 import com.tomasrepcik.voidlauncher.launcher.ShortcutSlot
 import com.tomasrepcik.voidlauncher.launcher.action.LauncherAction
+import com.tomasrepcik.voidlauncher.launcher.action.TextAssistant
 import com.tomasrepcik.voidlauncher.schedule.data.AppScheduleResolver
 import com.tomasrepcik.voidlauncher.appcatalog.search.InstalledAppSearch
 import com.tomasrepcik.voidlauncher.appcatalog.search.SearchTarget
@@ -14,6 +15,7 @@ import com.tomasrepcik.voidlauncher.testing.installedApp
 import com.tomasrepcik.voidlauncher.testing.launcherRepository
 import com.tomasrepcik.voidlauncher.testing.homeAppsRepository
 import com.tomasrepcik.voidlauncher.testing.installedAppsRepository
+import com.tomasrepcik.voidlauncher.testing.preferencesRepository
 import com.tomasrepcik.voidlauncher.testing.scheduleRepository
 import com.tomasrepcik.voidlauncher.testing.shortcutRepository
 import com.tomasrepcik.voidlauncher.testing.readyState
@@ -104,6 +106,31 @@ class HomeViewModelTest {
         }
 
     @Test
+    fun givenHomeSearch_whenDefaultAssistantChanges_thenHomeReflectsTheCurrentChoice() =
+        runTest(mainDispatcherRule.dispatcher) {
+            // GIVEN
+            val repository = launcherRepository()
+            val preferences = repository.preferencesRepository()
+            val subject = repository.homeViewModel()
+            startCollecting(subject.uiState)
+            advanceUntilIdle()
+
+            // WHEN
+            preferences.setDefaultAssistant(TextAssistant.Gemini)
+            advanceUntilIdle()
+
+            // THEN
+            assertThat(subject.uiState.value.defaultAssistant).isEqualTo(TextAssistant.Gemini)
+
+            // WHEN
+            preferences.setDefaultAssistant(null)
+            advanceUntilIdle()
+
+            // THEN
+            assertThat(subject.uiState.value.defaultAssistant).isNull()
+        }
+
+    @Test
     fun givenText_whenEachDestinationIsOpened_thenQueryAndSuggestionsAreCleared() =
         runTest(mainDispatcherRule.dispatcher) {
             // GIVEN
@@ -111,7 +138,13 @@ class HomeViewModelTest {
             advanceUntilIdle()
             val subject = repository.homeViewModel()
             startCollecting(subject.uiState)
-            SearchTarget.entries.forEach { target ->
+            val targets = listOf(
+                SearchTarget.BestMatch,
+                SearchTarget.Browser,
+                SearchTarget.Maps,
+                SearchTarget.PlayStore,
+            )
+            (targets + TextAssistant.entries.map(SearchTarget::Assistant)).forEach { target ->
                 subject.onAction(HomeAction.QueryChanged("  coffee & cake  "))
                 advanceUntilIdle()
 
@@ -159,14 +192,14 @@ class HomeViewModelTest {
             subject.onAction(HomeAction.QueryChanged("Explain Kotlin"))
 
             // WHEN
-            subject.onAction(HomeAction.Search(SearchTarget.Claude))
+            subject.onAction(HomeAction.Search(SearchTarget.Assistant(TextAssistant.Claude)))
             advanceUntilIdle()
 
             // THEN
             assertThat(subject.rootActions.first()).isEqualTo(
                 LauncherRootAction.Open(
                     LauncherAction.AskAssistant(
-                        com.tomasrepcik.voidlauncher.launcher.action.TextAssistant.Claude,
+                        TextAssistant.Claude,
                         "Explain Kotlin",
                     ),
                 ),
@@ -340,6 +373,7 @@ private fun com.tomasrepcik.voidlauncher.storage.launcher.LauncherRepository.hom
 ) = HomeViewModel(
     installedApps = installedAppsRepository(),
     homeApps = homeAppsRepository(),
+    preferences = preferencesRepository(),
     shortcuts = shortcutRepository(),
     schedules = scheduleRepository(),
     installedAppSearch = InstalledAppSearch(),

@@ -4,6 +4,7 @@ import com.tomasrepcik.voidlauncher.launcher.AppKey
 import com.tomasrepcik.voidlauncher.launcher.InstalledApp
 import com.tomasrepcik.voidlauncher.launcher.ShortcutSelection
 import com.tomasrepcik.voidlauncher.launcher.ShortcutSlot
+import com.tomasrepcik.voidlauncher.launcher.action.TextAssistant
 import com.tomasrepcik.voidlauncher.schedule.data.AppSchedule
 import com.tomasrepcik.voidlauncher.storage.database.LauncherStorageSnapshot
 import kotlinx.coroutines.flow.Flow
@@ -22,6 +23,7 @@ internal interface LauncherStorage {
     suspend fun saveShortcut(slot: ShortcutSlot, selection: ShortcutSelection)
     suspend fun setHomeBackground(uri: String?)
     suspend fun setUseBackgroundColors(enabled: Boolean)
+    suspend fun setDefaultAssistant(assistant: TextAssistant?)
     suspend fun markNavigationTutorialSeen()
     suspend fun saveSchedule(schedule: AppSchedule)
     suspend fun deleteSchedule(id: String)

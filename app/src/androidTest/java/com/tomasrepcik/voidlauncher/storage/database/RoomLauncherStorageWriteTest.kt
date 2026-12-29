@@ -6,6 +6,7 @@ import com.google.common.truth.Truth.assertThat
 import com.tomasrepcik.voidlauncher.launcher.AppKey
 import com.tomasrepcik.voidlauncher.launcher.ShortcutSelection
 import com.tomasrepcik.voidlauncher.launcher.ShortcutSlot
+import com.tomasrepcik.voidlauncher.launcher.action.TextAssistant
 import com.tomasrepcik.voidlauncher.schedule.data.AppSchedule
 import com.tomasrepcik.voidlauncher.storage.launcher.LauncherStorage
 import java.time.DayOfWeek
@@ -53,6 +54,8 @@ class RoomLauncherStorageWriteTest {
         storage.renameHomeApp(first, "Renamed")
         storage.removeHomeApp(second)
         storage.saveShortcut(ShortcutSlot.LEFT, ShortcutSelection.AppShortcut(first))
+        storage.setDefaultAssistant(TextAssistant.Gemini)
+        storage.markNavigationTutorialSeen()
         storage.saveSchedule(schedule)
 
         val saved = storage.snapshots.first()
@@ -76,6 +79,7 @@ class RoomLauncherStorageWriteTest {
             .inOrder()
         assertThat(renamedApp.labelOverride).isEqualTo("Renamed")
         assertThat(savedShortcut.selection).isEqualTo(ShortcutSelection.AppShortcut(result.first))
+        assertThat(result.saved.preferences.defaultAssistant).isEqualTo(TextAssistant.Gemini)
         assertThat(result.saved.schedules).containsExactly(result.schedule)
         assertThat(result.afterDelete.schedules).isEmpty()
     }

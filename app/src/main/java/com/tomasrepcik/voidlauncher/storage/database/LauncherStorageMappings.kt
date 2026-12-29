@@ -10,6 +10,7 @@ import com.tomasrepcik.voidlauncher.launcher.InstalledApp
 import com.tomasrepcik.voidlauncher.launcher.LauncherPreferences
 import com.tomasrepcik.voidlauncher.launcher.ShortcutSelection
 import com.tomasrepcik.voidlauncher.launcher.ShortcutSlot
+import com.tomasrepcik.voidlauncher.launcher.action.TextAssistant
 import com.tomasrepcik.voidlauncher.schedule.data.AppSchedule
 import com.tomasrepcik.voidlauncher.schedule.data.MINUTES_PER_DAY
 import java.time.DayOfWeek
@@ -82,6 +83,7 @@ internal val LauncherPreferencesEntity.model: LauncherPreferences
         hasSeenNavigationTutorial = hasSeenNavigationTutorial,
         homeBackgroundUri = homeBackgroundUri,
         useBackgroundColors = useBackgroundColors,
+        defaultAssistant = TextAssistant.entries.firstOrNull { it.packageName == defaultAssistantPackage },
     )
 
 internal val LauncherPreferences.entity: LauncherPreferencesEntity
@@ -89,6 +91,7 @@ internal val LauncherPreferences.entity: LauncherPreferencesEntity
         hasSeenNavigationTutorial = hasSeenNavigationTutorial,
         homeBackgroundUri = homeBackgroundUri,
         useBackgroundColors = useBackgroundColors,
+        defaultAssistantPackage = defaultAssistant?.packageName,
     )
 
 internal fun AppSchedule.toEntity() = AppScheduleEntity(
