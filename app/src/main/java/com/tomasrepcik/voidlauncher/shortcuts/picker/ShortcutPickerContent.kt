@@ -90,13 +90,12 @@ private fun LazyListScope.appShortcutItems(
 }
 
 @Composable
-private fun SystemShortcutButtons(
+internal fun SystemShortcutButtons(
     onContactsSelected: () -> Unit,
     onCameraSelected: () -> Unit,
     enabled: Boolean,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         OutlinedButton(onClick = onContactsSelected, enabled = enabled) {

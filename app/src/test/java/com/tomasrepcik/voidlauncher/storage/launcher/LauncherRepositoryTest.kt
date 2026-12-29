@@ -21,6 +21,20 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class LauncherRepositoryTest {
     @Test
+    fun givenEmptyCache_whenInstalledAppsAreAlreadyAvailable_thenSearchHasTheLiveCatalogue() = runTest {
+        // GIVEN
+        val camera = installedApp("Camera")
+        val updates = MutableStateFlow(listOf(camera))
+
+        // WHEN
+        val repository = launcherRepository(installedAppUpdates = updates)
+        advanceUntilIdle()
+
+        // THEN
+        assertThat(repository.readyState().launcher.installedApps).containsExactly(camera)
+    }
+
+    @Test
     fun givenReinstalledApp_whenPackageRevisionChanges_thenCatalogueIsRefreshed() = runTest {
         // GIVEN
         val previousInstall = installedApp("Maps")

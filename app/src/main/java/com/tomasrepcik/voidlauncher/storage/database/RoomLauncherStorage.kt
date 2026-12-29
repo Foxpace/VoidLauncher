@@ -2,7 +2,6 @@ package com.tomasrepcik.voidlauncher.storage.database
 
 import androidx.room.withTransaction
 import com.tomasrepcik.voidlauncher.appcatalog.data.InstalledAppEntity
-import com.tomasrepcik.voidlauncher.storage.database.LauncherDatabase
 import com.tomasrepcik.voidlauncher.customization.data.LauncherPreferencesEntity
 import com.tomasrepcik.voidlauncher.home.data.PinnedAppEntity
 import com.tomasrepcik.voidlauncher.shortcuts.data.ShortcutEntity
@@ -16,7 +15,6 @@ import com.tomasrepcik.voidlauncher.launcher.withHomeBackground
 import com.tomasrepcik.voidlauncher.launcher.withNavigationTutorialSeen
 import com.tomasrepcik.voidlauncher.schedule.data.AppSchedule
 import com.tomasrepcik.voidlauncher.storage.launcher.LauncherStorage
-import com.tomasrepcik.voidlauncher.storage.launcher.StorageAccessException
 import com.tomasrepcik.voidlauncher.storage.launcher.asStorageAccessException
 import com.tomasrepcik.voidlauncher.storage.launcher.storageCall
 import kotlinx.coroutines.flow.Flow

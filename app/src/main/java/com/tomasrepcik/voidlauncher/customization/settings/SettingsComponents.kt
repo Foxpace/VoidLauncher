@@ -34,12 +34,10 @@ internal fun SettingsSectionTitle(text: String) {
 internal fun CustomizationHeader(
     title: String,
     onBack: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .statusBarsPadding()
-            .padding(start = 4.dp, end = 20.dp),
+        modifier = modifier.fillMaxWidth().statusBarsPadding(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(

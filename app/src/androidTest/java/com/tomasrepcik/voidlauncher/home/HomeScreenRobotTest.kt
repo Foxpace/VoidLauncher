@@ -1,33 +1,43 @@
 package com.tomasrepcik.voidlauncher.home
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.longClick
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.remember
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.dp
+import com.tomasrepcik.voidlauncher.appcatalog.search.SearchTarget
+import com.tomasrepcik.voidlauncher.appearance.HomeAppearanceState
+import com.tomasrepcik.voidlauncher.design.theme.VoidLauncherTheme
+import com.tomasrepcik.voidlauncher.drawer.AppDrawerActions
+import com.tomasrepcik.voidlauncher.drawer.AppDrawerScreen
+import com.tomasrepcik.voidlauncher.drawer.DrawerUiState
 import com.tomasrepcik.voidlauncher.launcher.InstalledApp
 import com.tomasrepcik.voidlauncher.launcher.ShortcutSlot
 import com.tomasrepcik.voidlauncher.testing.installedApp
 import com.tomasrepcik.voidlauncher.testing.resolvedShortcut
-import com.tomasrepcik.voidlauncher.drawer.AppDrawerScreen
-import com.tomasrepcik.voidlauncher.drawer.AppDrawerActions
-import com.tomasrepcik.voidlauncher.drawer.DrawerUiState
-import com.tomasrepcik.voidlauncher.appearance.HomeAppearanceState
-import com.tomasrepcik.voidlauncher.design.theme.VoidLauncherTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import org.junit.Assert.assertEquals
-import androidx.compose.ui.test.assertIsNotFocused
-import com.tomasrepcik.voidlauncher.appcatalog.search.SearchTarget
 
 class HomeScreenRobotTest {
     @get:Rule
@@ -170,9 +180,127 @@ class HomeScreenRobotTest {
     }
 }
 
+class LandscapeHomeTest {
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    @Test
+    fun givenSquareHome_whenWindowBecomesWiderThanTall_thenSearchMovesBelowApps() {
+        // GIVEN
+        val robot = HomeRobot(composeRule)
+        robot.launch(window = Modifier.size(320.dp))
+        val field = composeRule.onNodeWithTag("home_search_field")
+        val app = composeRule.onNodeWithTag("home_app_Signal")
+        assertTrue(field.fetchSemanticsNode().boundsInRoot.bottom <= app.fetchSemanticsNode().boundsInRoot.top)
+
+        // WHEN
+        composeRule.runOnIdle { robot.windowModifier = Modifier.size(320.dp, 316.dp) }
+
+        // THEN
+        assertTrue(app.fetchSemanticsNode().boundsInRoot.bottom <= field.fetchSemanticsNode().boundsInRoot.top)
+    }
+
+    @Test
+    fun givenLandscapeHome_whenHoldingAnIconWithoutDragging_thenTheMenuOpens() {
+        // GIVEN
+        val robot = HomeRobot(composeRule)
+        robot.launch(window = Modifier.height(300.dp))
+
+        // WHEN
+        composeRule.onNodeWithTag("home_app_Signal").performTouchInput { longClick() }
+
+        // THEN
+        composeRule.onNodeWithText("Remove from Home").assertIsDisplayed()
+        composeRule.onNodeWithText("Uninstall").assertIsDisplayed()
+    }
+
+    @Test
+    fun givenFiveSearchMatches_whenTappingTheLastIcon_thenAllFitInOneRowAndTheAppOpens() {
+        // GIVEN
+        val robot = HomeRobot(composeRule)
+        val labels = listOf("Mail", "Maps", "Meet", "Messages", "Music")
+        robot.launch(
+            window = Modifier.height(300.dp),
+            suggestedApps = labels.map { installedApp(it) },
+            initialQuery = "m",
+        )
+        val matches = labels.map { composeRule.onNodeWithTag("home_search_suggestion_$it") }
+        val bounds = matches.map { it.assertIsDisplayed().fetchSemanticsNode().boundsInRoot }
+        val field = composeRule.onNodeWithTag("home_search_field").fetchSemanticsNode().boundsInRoot
+
+        // WHEN
+        matches.last().performClick()
+
+        // THEN
+        assertTrue(bounds.all { it.top == bounds.first().top && it.bottom <= field.top })
+        assertTrue(bounds.zipWithNext().all { (left, right) -> left.right <= right.left })
+        assertEquals("Music", robot.openedAppLabel)
+    }
+
+    @Test
+    fun givenLandscapeHome_whenSwipingUpFromSearch_thenGridStaysAboveFocusedField() {
+        // GIVEN
+        val robot = HomeRobot(composeRule)
+        robot.launch(window = Modifier.height(300.dp))
+        val first = composeRule.onNodeWithTag("home_app_Signal").fetchSemanticsNode().boundsInRoot
+        val second = composeRule.onNodeWithTag("home_app_Spotify").fetchSemanticsNode().boundsInRoot
+        val search = composeRule.onNodeWithTag("home_search_field")
+        val fieldBounds = search.fetchSemanticsNode().boundsInRoot
+
+        // WHEN
+        search.performTouchInput { swipeUp() }
+
+        // THEN
+        assertTrue("$first beside $second", first.right <= second.left)
+        assertEquals(first.top, second.top, 1f)
+        assertTrue(first.bottom < fieldBounds.top)
+        search.assertIsFocused()
+    }
+
+    @Test
+    fun givenLandscapeHome_whenSwipingLeftAcrossIcons_thenDrawerOpens() {
+        // GIVEN
+        val robot = HomeRobot(composeRule)
+        robot.launch(window = Modifier.height(300.dp))
+
+        // WHEN
+        composeRule.onNodeWithTag("home_primary_apps").performTouchInput { swipeLeft() }
+
+        // THEN
+        assertEquals(1, robot.drawerOpenRequests)
+    }
+
+    @Test
+    fun givenLandscapeHome_whenDraggingAnIconLeft_thenItMovesWithoutOpeningTheDrawer() {
+        // GIVEN
+        val robot = HomeRobot(composeRule)
+        robot.launch(window = Modifier.height(300.dp))
+        val first = composeRule.onNodeWithTag("home_app_Signal").fetchSemanticsNode().boundsInRoot
+        val second = composeRule.onNodeWithTag("home_app_Spotify")
+        val delta = first.center - second.fetchSemanticsNode().boundsInRoot.center
+
+        // WHEN
+        second.performTouchInput {
+            down(center)
+            moveBy(Offset.Zero, delayMillis = 750)
+            moveBy(delta / 4f)
+            moveBy(delta / 4f)
+            moveBy(delta / 2f)
+            up()
+        }
+
+        // THEN
+        composeRule.waitForIdle()
+        assertEquals(1 to 0, robot.reorder)
+        assertEquals(0, robot.drawerOpenRequests)
+    }
+}
+
 private class HomeRobot(
     private val composeRule: androidx.compose.ui.test.junit4.ComposeContentTestRule,
 ) {
+    var reorder: Pair<Int, Int>? = null
+        private set
     var drawerOpenRequests = 0
         private set
     var scheduleOpenRequests = 0
@@ -188,48 +316,55 @@ private class HomeRobot(
     var addedHomeAppLabel: String? = null
         private set
 
+    var windowModifier by mutableStateOf<Modifier>(Modifier)
+
     fun launch(
         homeApps: List<InstalledApp> = listOf(installedApp("Signal"), installedApp("Spotify")),
         suggestedApps: List<InstalledApp> = emptyList(),
         isScheduleActive: Boolean = false,
+        window: Modifier = Modifier,
+        initialQuery: String = "",
     ) {
+        windowModifier = window
         composeRule.setContent {
-            VoidLauncherTheme {
-                var query by remember { mutableStateOf("") }
-                HomeScreen(
-                    state = HomeUiState(
-                        query = query,
-                        homeApps = homeApps,
-                        homeAppKeys = homeApps.mapTo(mutableSetOf()) { it.key },
-                        searchSuggestions = suggestedApps.filter { app ->
-                            app.label.contains(query, ignoreCase = true)
-                        },
-                        isScheduleActive = isScheduleActive,
-                        isLoading = false,
-                        shortcuts = listOf(
-                            resolvedShortcut(ShortcutSlot.LEFT),
-                            resolvedShortcut(ShortcutSlot.RIGHT),
+            Box(windowModifier) {
+                VoidLauncherTheme {
+                    var query by remember { mutableStateOf(initialQuery) }
+                    HomeScreen(
+                        state = HomeUiState(
+                            query = query,
+                            homeApps = homeApps,
+                            homeAppKeys = homeApps.mapTo(mutableSetOf()) { it.key },
+                            searchSuggestions = suggestedApps.filter { app ->
+                                app.label.contains(query, ignoreCase = true)
+                            },
+                            isScheduleActive = isScheduleActive,
+                            isLoading = false,
+                            shortcuts = listOf(
+                                resolvedShortcut(ShortcutSlot.LEFT),
+                                resolvedShortcut(ShortcutSlot.RIGHT),
+                            ),
                         ),
-                    ),
-                    appearance = HomeAppearanceState(),
-                    actions = HomeActions(
-                        onQueryChange = { query = it },
-                        onSearch = { target ->
-                            lastSearchTarget = target
-                            query = ""
-                            if (target == SearchTarget.Browser) browserSearchRequests += 1
-                        },
-                        onAppClicked = { openedAppLabel = it.label },
-                        onShortcutClicked = { openedShortcutSlot = it.slot },
-                        onOpenDrawer = { drawerOpenRequests += 1 },
-                        onOpenSchedules = { scheduleOpenRequests += 1 },
-                        onAddHomeApp = { addedHomeAppLabel = it.label },
-                        onRemoveHomeApp = {},
-                        onRenameHomeApp = { _, _ -> },
-                        onUninstallApp = {},
-                        onReorderHomeApps = { _, _ -> },
-                    ),
-                )
+                        appearance = HomeAppearanceState(),
+                        actions = HomeActions(
+                            onQueryChange = { query = it },
+                            onSearch = { target ->
+                                lastSearchTarget = target
+                                query = ""
+                                if (target == SearchTarget.Browser) browserSearchRequests += 1
+                            },
+                            onAppClicked = { openedAppLabel = it.label },
+                            onShortcutClicked = { openedShortcutSlot = it.slot },
+                            onOpenDrawer = { drawerOpenRequests += 1 },
+                            onOpenSchedules = { scheduleOpenRequests += 1 },
+                            onAddHomeApp = { addedHomeAppLabel = it.label },
+                            onRemoveHomeApp = {},
+                            onRenameHomeApp = { _, _ -> },
+                            onUninstallApp = {},
+                            onReorderHomeApps = { from, target -> reorder = from to target },
+                        ),
+                    )
+                }
             }
         }
     }

@@ -5,6 +5,8 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -15,7 +17,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -32,48 +33,26 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.tomasrepcik.voidlauncher.R
 import com.tomasrepcik.voidlauncher.appcatalog.content.InstalledAppActionMenu
 import com.tomasrepcik.voidlauncher.appcatalog.content.InstalledAppMenuActions
-import com.tomasrepcik.voidlauncher.launcher.InstalledApp
 import com.tomasrepcik.voidlauncher.design.components.AppIcon
+import com.tomasrepcik.voidlauncher.home.HomeActions
 import com.tomasrepcik.voidlauncher.home.HomeAppRowActions
 import com.tomasrepcik.voidlauncher.home.HomeAppRowState
-import com.tomasrepcik.voidlauncher.home.SearchOverlayActions
-import com.tomasrepcik.voidlauncher.home.SearchOverlayState
+import com.tomasrepcik.voidlauncher.home.HomeUiState
+import com.tomasrepcik.voidlauncher.launcher.InstalledApp
 
 @Composable
-internal fun SearchOverlayResults(
-    state: SearchOverlayState,
-    actions: SearchOverlayActions,
-) {
-    HorizontalDivider(
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-    )
-
-    when {
-        state.suggestions.isNotEmpty() -> state.suggestions.forEach { app ->
-            key(app.key) {
-                SearchSuggestionRow(
-                    app = app,
-                    isOnHome = app.key in state.homeAppKeys,
-                    onClick = { actions.onSuggestionClicked(app) },
-                    menuActions = InstalledAppMenuActions(
-                        onAddToHome = { actions.onAddToHome(app) },
-                        onRemoveFromHome = { actions.onRemoveFromHome(app) },
-                        onUninstall = { actions.onUninstall(app) },
-                    ),
-                )
-            }
-        }
-        state.isLoading -> LinearProgressIndicator(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+private fun EmptySearchResults(isLoading: Boolean) {
+    if (isLoading) {
+        LinearProgressIndicator(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
         )
-        else -> Text(
+    } else {
+        Text(
             text = stringResource(R.string.no_matching_apps),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
@@ -82,46 +61,103 @@ internal fun SearchOverlayResults(
     }
 }
 
+private enum class SuggestionLayout { ListItem, Inline, IconOnly }
+
+@Composable
+internal fun PortraitSuggestions(state: HomeUiState, actions: HomeActions) {
+    if (state.searchSuggestions.isEmpty()) {
+        EmptySearchResults(state.isLoading)
+        return
+    }
+    state.searchSuggestions.forEach { app ->
+        key(app.key) {
+            SearchSuggestion(app, state, actions, SuggestionLayout.ListItem)
+        }
+    }
+}
+
+@Composable
+internal fun LandscapeSuggestions(state: HomeUiState, actions: HomeActions) {
+    if (state.searchSuggestions.isEmpty()) {
+        EmptySearchResults(state.isLoading)
+        return
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val cellWidth = maxWidth / state.searchSuggestions.size
+        val layout = if (cellWidth < 112.dp) SuggestionLayout.IconOnly else SuggestionLayout.Inline
+        Row(Modifier.fillMaxWidth()) {
+            state.searchSuggestions.forEach { app ->
+                key(app.key) {
+                    SearchSuggestion(app, state, actions, layout, Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun SearchSuggestionRow(
+private fun SearchSuggestion(
     app: InstalledApp,
-    isOnHome: Boolean,
-    onClick: () -> Unit,
-    menuActions: InstalledAppMenuActions,
+    state: HomeUiState,
+    actions: HomeActions,
+    layout: SuggestionLayout,
+    modifier: Modifier = Modifier,
 ) {
     var showMenu by remember { mutableStateOf(false) }
-
-    Box {
-        Row(
+    Box(modifier) {
+        SuggestionContent(
+            app = app,
+            layout = layout,
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("home_search_suggestion_${app.label}")
                 .combinedClickable(
-                    onClick = onClick,
+                    onClick = { actions.onAppClicked(app) },
                     onLongClick = { showMenu = true },
-                )
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            AppIcon(
-                app = app,
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(RoundedCornerShape(10.dp)),
-            )
-            Text(
-                text = app.label,
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
+                ),
+        )
         InstalledAppActionMenu(
             expanded = showMenu,
-            isOnHome = isOnHome,
+            isOnHome = app.key in state.homeAppKeys,
             onDismissRequest = { showMenu = false },
-            actions = menuActions,
+            actions = InstalledAppMenuActions(
+                onAddToHome = { actions.onAddHomeApp(app) },
+                onRemoveFromHome = { actions.onRemoveHomeApp(app) },
+                onUninstall = { actions.onUninstallApp(app) },
+            ),
         )
+    }
+}
+
+@Composable
+private fun SuggestionContent(app: InstalledApp, layout: SuggestionLayout, modifier: Modifier) {
+    val compact = layout != SuggestionLayout.ListItem
+    val padding = if (compact) PaddingValues(8.dp) else PaddingValues(horizontal = 16.dp, vertical = 10.dp)
+    val arrangement = when (layout) {
+        SuggestionLayout.ListItem -> Arrangement.spacedBy(12.dp)
+        SuggestionLayout.Inline -> Arrangement.spacedBy(8.dp)
+        SuggestionLayout.IconOnly -> Arrangement.Center
+    }
+    Row(
+        modifier = modifier.padding(padding),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = arrangement,
+    ) {
+        AppIcon(
+            app = app,
+            modifier = Modifier.size(if (compact) 32.dp else 36.dp).clip(RoundedCornerShape(10.dp)),
+        )
+        when (layout) {
+            SuggestionLayout.ListItem -> Text(app.label, style = MaterialTheme.typography.bodyLarge)
+            SuggestionLayout.Inline -> Text(
+                text = app.label,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            SuggestionLayout.IconOnly -> Unit
+        }
     }
 }
 
@@ -155,26 +191,41 @@ internal fun HomeAppActionButtons(
                         contentDescription = stringResource(R.string.more_options),
                     )
                 }
-                DropdownMenu(
-                    expanded = state.showMenu,
-                    onDismissRequest = { actions.onToggleMenu(false) },
-                ) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.rename)) },
-                        onClick = {
-                            actions.onToggleMenu(false)
-                            actions.onRename()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.uninstall)) },
-                        onClick = {
-                            actions.onToggleMenu(false)
-                            actions.onUninstall()
-                        },
-                    )
-                }
+                HomeAppMenu(state.showMenu, actions)
             }
         }
+    }
+}
+
+@Composable
+internal fun HomeAppMenu(
+    expanded: Boolean,
+    actions: HomeAppRowActions,
+    showRemove: Boolean = false,
+) {
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = { actions.onToggleMenu(false) },
+    ) {
+        if (showRemove) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.remove_from_home)) },
+                onClick = actions.onRemove,
+            )
+        }
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.rename)) },
+            onClick = {
+                actions.onToggleMenu(false)
+                actions.onRename()
+            },
+        )
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.uninstall)) },
+            onClick = {
+                actions.onToggleMenu(false)
+                actions.onUninstall()
+            },
+        )
     }
 }

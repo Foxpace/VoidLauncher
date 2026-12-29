@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.Schedule
@@ -25,26 +27,47 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.tomasrepcik.voidlauncher.R
+import com.tomasrepcik.voidlauncher.home.HomeActions
 
 @Composable
-internal fun BoxScope.HomeEmptyState(
+internal fun BoxScope.PortraitHomeEmptyState(isScheduleActive: Boolean, actions: HomeActions) {
+    HomeEmptyState(
+        isScheduleActive = isScheduleActive,
+        actions = actions,
+        modifier = Modifier.padding(top = 88.dp, bottom = 80.dp).padding(vertical = 28.dp),
+        icon = { EmptyStateIcon() },
+    )
+}
+
+@Composable
+internal fun BoxScope.LandscapeHomeEmptyState(isScheduleActive: Boolean, actions: HomeActions) {
+    HomeEmptyState(
+        isScheduleActive = isScheduleActive,
+        actions = actions,
+        modifier = Modifier.verticalScroll(rememberScrollState()),
+    )
+}
+
+@Composable
+private fun BoxScope.HomeEmptyState(
     isScheduleActive: Boolean,
-    onOpenDrawer: () -> Unit,
-    onOpenSchedules: () -> Unit,
+    actions: HomeActions,
+    modifier: Modifier,
+    icon: @Composable () -> Unit = {},
 ) {
     Column(
         modifier = Modifier
             .align(Alignment.Center)
             .fillMaxWidth()
-            .padding(top = 88.dp, bottom = 80.dp)
-            .padding(horizontal = 24.dp, vertical = 28.dp)
+            .then(modifier)
+            .padding(horizontal = 24.dp)
             .testTag("home_empty_state"),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        EmptyStateIcon()
+        icon()
         EmptyStateMessage(isScheduleActive)
-        EmptyStateActions(onOpenDrawer, onOpenSchedules)
+        EmptyStateActions(actions.onOpenDrawer, actions.onOpenSchedules)
     }
 }
 
