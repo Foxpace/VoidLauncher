@@ -1,5 +1,6 @@
 package com.tomasrepcik.voidlauncher.launcher.action
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.provider.Settings
@@ -79,24 +80,50 @@ class LauncherActionExecutorTest {
     }
 
     @Test
-    fun givenInstalledApp_whenLaunched_thenActionCompletes() {
+    fun givenInstalledApp_whenLaunched_thenTheSelectedActivityReceivesALauncherIntent() {
         // GIVEN
         val action = LauncherAction.LaunchInstalledApp(exampleApp)
 
         // WHEN
         val outcome = executor.execute(action)
         val startedIntent = appLauncher.started.single()
-        val startedPackage = startedIntent.component?.packageName
 
         // THEN
         assertThat(outcome).isEqualTo(LauncherActionOutcome.Completed)
-        assertThat(startedPackage).isEqualTo("dev.example")
+        assertThat(startedIntent.component?.packageName).isEqualTo(exampleApp.key.packageName)
+        assertThat(startedIntent.component?.className).isEqualTo(exampleApp.key.activityName)
+        assertThat(startedIntent.action).isEqualTo(Intent.ACTION_MAIN)
+        assertThat(startedIntent.categories).contains(Intent.CATEGORY_LAUNCHER)
+        assertThat(startedIntent.flags and Intent.FLAG_ACTIVITY_NEW_TASK).isNotEqualTo(0)
+        assertThat(startedIntent.flags and Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED).isNotEqualTo(0)
+    }
+
+    @Test
+    fun givenAppShortcut_whenOpened_thenTheSelectedAliasReceivesALauncherIntent() {
+        // GIVEN
+        val app = installedApp("Example", "dev.example", "dev.example.LaunchAlias")
+        val shortcut = ResolvedShortcut(
+            slot = ShortcutSlot.LEFT,
+            label = app.label,
+            selection = ShortcutSelection.AppShortcut(app.key),
+            installedApp = app,
+        )
+
+        // WHEN
+        val outcome = executor.execute(LauncherAction.OpenShortcut(shortcut))
+
+        // THEN
+        assertThat(outcome).isEqualTo(LauncherActionOutcome.Completed)
+        val intent = appLauncher.started.single()
+        assertThat(intent.component?.className).isEqualTo(app.key.activityName)
+        assertThat(intent.action).isEqualTo(Intent.ACTION_MAIN)
+        assertThat(intent.categories).contains(Intent.CATEGORY_LAUNCHER)
     }
 
     @Test
     fun givenMissingApp_whenLaunched_thenAppUnavailableIsReturned() {
         // GIVEN
-        appLauncher.startResults += false
+        appLauncher.launchFailure = ActivityNotFoundException()
 
         // WHEN
         val outcome = executor.execute(LauncherAction.LaunchInstalledApp(exampleApp))
@@ -216,7 +243,7 @@ class LauncherActionExecutorTest {
     fun givenUnexpectedDefect_whenActionRuns_thenAppErrorContainsDefect() {
         // GIVEN
         val defect = IllegalStateException("defect")
-        appLauncher.unexpectedFailure = defect
+        appLauncher.launchFailure = defect
 
         // WHEN
         val outcome = executor.execute(LauncherAction.LaunchInstalledApp(exampleApp))
@@ -233,10 +260,10 @@ private class RecordingAppLauncher {
     val startResults = ArrayDeque<Boolean>()
     val flagRequests = mutableListOf<String>()
     var flags = 0
-    var unexpectedFailure: RuntimeException? = null
+    var launchFailure: RuntimeException? = null
 
     fun open(intent: Intent): Boolean {
-        unexpectedFailure?.let { throw it }
+        launchFailure?.let { throw it }
         started += intent
         return startResults.removeFirstOrNull() ?: true
     }
