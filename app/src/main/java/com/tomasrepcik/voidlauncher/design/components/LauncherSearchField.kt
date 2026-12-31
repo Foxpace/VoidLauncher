@@ -61,7 +61,7 @@ fun LauncherSearchField(
     }
 
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
-        dismiss()
+        if (isFocused) dismiss()
     }
 
     val fieldModifier = modifier
